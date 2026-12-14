@@ -78,6 +78,23 @@ fails, fix the failure rather than describing it as pre-existing.
 - **Don't merge if the full check command fails.**
 - **Migrations are additive by default** — avoid destructive column drops/renames without a
   two-step migration (add → backfill → remove in a later PR).
+- **The store is live with real customers and orders (since Dec 2026), and Vercel auto-deploys
+  every push to `main`.** So for any change that includes a new migration, `npx prisma migrate
+  deploy` must be run against production from the developer's Mac **before** merging to `main`
+  (this sandbox can't reach the production database; see section 6). Merging first puts code live
+  that expects columns/tables that don't exist yet. This ordering is only safe because migrations
+  are additive (previous rule): the currently-live code simply ignores the new columns/tables.
+  When handing off a branch with a migration, say explicitly that `migrate deploy` has to run
+  before the merge.
+- **Store content isn't a code change.** Products, brands, categories, discount codes, hero banners
+  and stock are managed by the store owner through `/admin`. Don't hardcode or script catalog/content
+  changes that the admin UI can already make; if a content request can't be done there, the fix is
+  usually extending the admin UI.
+- **Production data needs a backup before risky changes.** The production Supabase project is on the
+  Free plan, which has very limited backup access. Before a migration that rewrites or backfills
+  existing rows, have a fresh backup downloaded (Supabase dashboard → Database → Backups, or
+  `pg_dump` against the Session pooler from the developer's Mac). Upgrading the store owner's org to
+  Pro gives daily backups.
 - **Secrets never get committed.** Real values go in `.env` (gitignored); add a placeholder to
   `.env.example` for anything new.
 - **When a decision has a real tradeoff** (schema design, how strict an inventory check should be,
