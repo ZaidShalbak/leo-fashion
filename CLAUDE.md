@@ -130,6 +130,40 @@ fails, fix the failure rather than describing it as pre-existing.
   project exists, so `npm run test`/`npm run dev` here keep working. The real Supabase credentials
   were handed directly to the user (not committed anywhere — `.env` is gitignored) for them to run
   against on their own machine.
+- **The production Supabase project lives in the store owner's own Supabase organization (Free
+  plan), not the developer's.** It was transferred there in Dec 2026 after Supabase paused it: the
+  developer's account had hit the Free plan's limit of 2 active projects, which counts every
+  organization where an account is Owner or Administrator. Things worth knowing from that move:
+  - **The developer's role in the store owner's organization is Developer, deliberately.** As Owner
+    or Administrator, the project would count against the developer's own 2-project limit again and
+    resuming it would be blocked. The flip side: a Developer can't resume a paused project (the
+    button is disabled), so if it pauses again (Free projects pause after ~1 week with no activity),
+    **the store owner has to click Resume from their account.** Upgrading their org to Pro removes
+    auto-pausing entirely.
+  - **Supabase refuses to transfer a project that has its GitHub integration connected.** The
+    project's Supabase↔GitHub connection (Supabase branching) was deleted to allow the transfer and
+    not reconnected. Nothing depends on it: Vercel deploys from GitHub on its own, and migrations
+    are applied manually with `prisma migrate deploy`. The GitHub repo and Vercel project stay on the
+    developer's own accounts.
+  - **A transfer keeps the project URL, API keys, data, auth users and storage bucket**, so app env
+    values didn't change because of it. The **database password was reset** during the same session
+    (the saved one no longer authenticated), which did require updating Vercel.
+  - **Vercel's `DATABASE_URL`/`DIRECT_URL` are marked Sensitive, so their values can't be read back
+    in the Vercel UI**, only overwritten. Get fresh strings from Supabase → Connect instead:
+    `DATABASE_URL` = **Transaction pooler** (port 6543, used by the running app), `DIRECT_URL` =
+    **Session pooler** (port 5432, used by Prisma migrations). After editing either one in Vercel,
+    **redeploy**: env changes only apply to new deployments.
+  - **Running Prisma against production from the developer's Mac**: a fresh clone needs `.env` with
+    at least `DIRECT_URL` before `npm install` succeeds, because the `postinstall` `prisma generate`
+    resolves it from `prisma.config.ts`. Both values can be the Session pooler string. Without
+    `?sslmode=require&connect_timeout=30` appended to `DIRECT_URL`, `prisma migrate status` failed
+    with `P1001: Can't reach database server` even though a raw `nc` to the pooler on port 5432
+    succeeded. Passwords with `@ # / : ? % &` must be percent-encoded in the URL.
+  - **As of the transfer, all 19 migrations in `prisma/migrations` are applied to production**
+    (`prisma migrate status` → "Database schema is up to date"). The "still needs `migrate deploy`"
+    reminders in the phase notes below are resolved up to `20260828211529_add_cost_tracking`.
+  - **Vercel's Hobby plan is non-commercial only.** A live store taking real orders should be on
+    Vercel Pro, either on the developer's team or the store owner's own account. Still undecided.
 
 ## 7. Current phase
 
