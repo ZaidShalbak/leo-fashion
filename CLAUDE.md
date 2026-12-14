@@ -78,10 +78,10 @@ fails, fix the failure rather than describing it as pre-existing.
 - **Don't merge if the full check command fails.**
 - **Migrations are additive by default** — avoid destructive column drops/renames without a
   two-step migration (add → backfill → remove in a later PR).
-- **The store is live with real customers and orders (since Dec 2026), and Vercel auto-deploys
-  every push to `main`.** So for any change that includes a new migration, `npx prisma migrate
-  deploy` must be run against production from the developer's Mac **before** merging to `main`
-  (this sandbox can't reach the production database; see section 6). Merging first puts code live
+- **The store is going live soon (launch expected late Dec 2026), and Vercel auto-deploys every
+  push to `main`.** Treat production as live already. So for any change that includes a new
+  migration, `npx prisma migrate deploy` must be run against production from the developer's Mac
+  **before** merging to `main` (this sandbox can't reach the production database; see section 6). Merging first puts code live
   that expects columns/tables that don't exist yet. This ordering is only safe because migrations
   are additive (previous rule): the currently-live code simply ignores the new columns/tables.
   When handing off a branch with a migration, say explicitly that `migrate deploy` has to run
@@ -181,6 +181,24 @@ fails, fix the failure rather than describing it as pre-existing.
     reminders in the phase notes below are resolved up to `20260828211529_add_cost_tracking`.
   - **Vercel's Hobby plan is non-commercial only.** A live store taking real orders should be on
     Vercel Pro, either on the developer's team or the store owner's own account. Still undecided.
+- **Pre-launch checklist (not done yet, Dec 2026):**
+  - **Staging Supabase project** in the store owner's org (their last free slot, same region as
+    production), with all migrations applied, test data, a test admin, and a public
+    `product-images` bucket. Then split Vercel's env vars so **Preview** deployments point at
+    staging and only **Production** points at the real database. Until then, Preview shares the
+    production database (the DB vars are set for "Production and Preview"), so testing a branch
+    preview by ordering or editing changes real data.
+  - **Delete every non-admin user from production**, keeping only `role = admin` accounts. This has
+    to happen in two places: the app's `User` rows *and* their Supabase Auth identities
+    (`auth.users`, via the admin API). Removing only one leaves the email unusable for a real
+    sign-up or leaves an orphaned login. Relations to watch: `Order.userId` is `ON DELETE
+    RESTRICT`, so a user's (test) orders must be deleted first. `Address`, `Cart` and
+    `WishlistItem` cascade, and `AuditLog.actorUserId` has no `onDelete` (Restrict), which is fine
+    since only admins write audit logs and admins are kept. Pre-launch orders are all test orders,
+    including any placed by admins, so clearing orders entirely is probably right: confirm with
+    the store owner first, and take a backup before running it.
+  - Vercel Pro (see above), custom domain, and a verified Resend sending domain (`EMAIL_FROM`) so
+    order emails reach real customers.
 
 ## 7. Current phase
 
