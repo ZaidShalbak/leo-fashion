@@ -855,3 +855,33 @@ phase above already flagged.
   `prisma migrate deploy` needs to run against the real Supabase database from the user's own machine
   before this feature works in production (see section 6). Until then, entering Arabic overrides in
   the admin UI against the real database will fail (the columns won't exist there yet).
+
+Current phase: **In-store selling, phase 1 of 5: barcodes on variants — complete.** The physical shop
+is moving off its old POS (Hesabate) and will sell through Leo Fashion itself, so in-store sales and
+online orders share one stock count. Agreed plan: (1) barcodes, (2) a touch-friendly in-store sale
+screen, (3) a staff role, (4) phone-camera scanning for stock checks/linking/counts, (5) returns and
+an end-of-day report. A USB scanner (keyboard emulation, sends Enter) is the counter device.
+Barcode sticker printing was deliberately dropped for now: branded tags already carry barcodes, and
+unlabelled items can be sold by tapping them on screen. Decisions worth knowing about:
+
+- **`ProductVariant.barcode String? @unique`**, per size + color (stock is per variant), nullable so
+  the migration is additive (`20261216223000_add_variant_barcode`). Postgres allows many NULLs in a
+  unique index, so unlinked variants never collide.
+- **Codes are stored and looked up normalized** (`src/lib/barcode.ts`): Arabic-Indic and Persian
+  digits → ASCII, whitespace/bidi marks stripped, upper-cased. A scanner types through the active
+  keyboard layout, so on an Arabic layout digits can arrive as ٠-٩. Letters can't be recovered that
+  way, so input with Arabic letters gets its own `arabicKeyboard` error telling staff to switch layout.
+- **`src/server/actions/admin/barcodes.ts`** (`assignBarcode`, `clearBarcode`, `lookupBarcode`)
+  returns error *codes*, not English strings, translated client-side (`AdminBarcodes` namespace,
+  `src/components/admin/barcodeErrors.ts`) since the counter is used in Arabic. A code already on
+  another variant is refused with that variant's name rather than silently moved; the unique index
+  is the real guard against a race (P2002 → `taken`). `lookupBarcode` is the lookup phase 2's sale
+  screen and phase 4's phone scanning will reuse; it reads live price (override or base) and stock.
+- **`/admin/barcodes`**: scan-to-look-up box, search/"missing only" filter, and a table where each
+  row's barcode field saves on Enter and jumps focus to the next row, so staff can link a rail of
+  items scan after scan.
+- Admin now lives under `src/app/[locale]/admin` and is bilingual (sections 2/7 above predate that).
+- The signed-in admin UI couldn't be clicked through here (placeholder Supabase Auth, as before);
+  `/en|ar/admin/barcodes` were confirmed to redirect cleanly to `/login`. Worth a real click-through
+  with a scanner.
+- **`prisma migrate deploy` must run against production before this branch merges to `main`.**
