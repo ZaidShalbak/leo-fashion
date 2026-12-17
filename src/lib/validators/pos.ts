@@ -1,0 +1,33 @@
+import { z } from "zod";
+
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((v) => (v ? v : undefined));
+
+export const inStoreSaleSchema = z
+  .object({
+    lines: z
+      .array(
+        z.object({
+          variantId: z.string().cuid(),
+          quantity: z.number().int().min(1).max(99),
+        })
+      )
+      .min(1)
+      .max(100),
+    // Any whole percentage the staff member enters at the counter.
+    discountPercent: z.number().int().min(0).max(100).default(0),
+    paymentMethod: z.enum(["cash", "card"]),
+    // Cash handed over, in agorot. Optional even for cash (staff may skip
+    // it); ignored for card.
+    cashReceivedCents: z.number().int().min(0).max(100_000_00).optional(),
+    customerName: optionalText(100),
+    customerPhone: optionalText(30),
+    locale: z.enum(["en", "ar"]).optional(),
+  });
+
+export type InStoreSaleInput = z.input<typeof inStoreSaleSchema>;

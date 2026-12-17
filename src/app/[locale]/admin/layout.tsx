@@ -5,6 +5,7 @@ import {
   ClipboardListIcon,
   LayersIcon,
   PercentIcon,
+  ReceiptIcon,
   ScanBarcodeIcon,
   ShirtIcon,
   StoreIcon,
@@ -53,6 +54,7 @@ const NAV_GROUPS = [
   {
     key: "commerce",
     items: [
+      { href: "/pos", labelKey: "navPos", Icon: ReceiptIcon } as const,
       { href: "/admin/orders", labelKey: "navOrders", Icon: ClipboardListIcon } as const,
       { href: "/admin/discount-codes", labelKey: "navDiscountCodes", Icon: PercentIcon } as const,
       { href: "/admin/sales", labelKey: "navSales", Icon: BadgePercentIcon } as const,

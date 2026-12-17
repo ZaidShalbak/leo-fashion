@@ -42,12 +42,16 @@ export default async function AdminOrdersPage({
     delivered: tStatus("delivered"),
     cancelled: tStatus("cancelled"),
   };
-  const { status: statusParam } = await searchParams;
+  const { status: statusParam, channel: channelParam } = await searchParams;
+  const channel = channelParam === "in_store" || channelParam === "online" ? channelParam : undefined;
   const status = Array.isArray(statusParam) ? statusParam[0] : statusParam;
   const statusFilter = status && VALID_STATUSES.has(status) ? (status as OrderStatus) : undefined;
 
   const orders = await db.order.findMany({
-    where: statusFilter ? { status: statusFilter } : undefined,
+    where: {
+      ...(statusFilter ? { status: statusFilter } : {}),
+      ...(channel ? { channel } : {}),
+    },
     orderBy: { createdAt: "desc" },
     include: { user: { select: { email: true, name: true } }, items: true },
   });
@@ -59,7 +63,30 @@ export default async function AdminOrdersPage({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold tracking-tight">{t("heading")}</h1>
-        <OrderStatusFilter />
+        <div className="flex items-center gap-2">
+          <nav className="flex gap-1 text-sm" aria-label={t("channelFilter")}>
+            {([undefined, "online", "in_store"] as const).map((value) => (
+              <Link
+                key={value ?? "all"}
+                href={{
+                  pathname: "/admin/orders",
+                  query: {
+                    ...(status ? { status } : {}),
+                    ...(value ? { channel: value } : {}),
+                  },
+                }}
+                className={`rounded-md border px-2.5 py-1 ${channel === value ? "bg-foreground text-background" : ""}`}
+              >
+                {value === "online"
+                  ? t("channelOnline")
+                  : value === "in_store"
+                    ? t("channelInStore")
+                    : t("channelAll")}
+              </Link>
+            ))}
+          </nav>
+          <OrderStatusFilter />
+        </div>
       </div>
 
       <Table>
@@ -80,6 +107,13 @@ export default async function AdminOrdersPage({
                 <Link href={`/admin/orders/${order.id}`} className="hover:underline">
                   #{order.id.slice(-8).toUpperCase()}
                 </Link>
+                {order.channel === "in_store" && (
+                  <Badge variant="secondary" className="ms-2">
+                    {t("inStoreBadge")}
+                    {order.paymentMethod &&
+                      ` · ${order.paymentMethod === "card" ? t("paymentCard") : t("paymentCash")}`}
+                  </Badge>
+                )}
                 {order.viewedByAdminAt === null && (
                   <Badge variant="destructive" className="ms-2 animate-pulse">
                     {t("newBadge")}
@@ -88,7 +122,10 @@ export default async function AdminOrdersPage({
               </TableCell>
               <TableCell>
                 <span className="block">
-                  {order.user?.name ?? order.user?.email ?? order.shippingName}
+                  {order.user?.name ??
+                    order.user?.email ??
+                    (order.shippingName ||
+                      (order.channel === "in_store" ? t("walkInCustomer") : "—"))}
                 </span>
                 {order.shippingPhone && (
                   // dir="ltr" here is a block-level element, so it also

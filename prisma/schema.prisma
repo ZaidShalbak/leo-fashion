@@ -36,6 +36,24 @@ enum SaleScope {
   BRAND
 }
 
+// Where an order was placed: the website checkout, or the physical shop's
+// sale screen (/[locale]/pos). In-store sales share the Order table so
+// stock, analytics and the admin order list stay one system.
+enum OrderChannel {
+  online
+  in_store
+}
+
+// How an in-store sale was paid at the counter. Online orders have no
+// payment (address-based checkout, no payment processing), so this is
+// only ever set on in-store orders. Recording the method was an explicit
+// decision by the store owner for the till's end-of-day totals; it is
+// not payment processing (no amounts are charged through the app).
+enum PaymentMethod {
+  cash
+  card
+}
+
 // Only forward transitions (or -> cancelled from pending/processing) are
 // valid. Enforce that in the server action, not just here — see CLAUDE.md.
 enum OrderStatus {
@@ -390,6 +408,19 @@ model Order {
   guestEmail String?
   status OrderStatus @default(pending)
 
+  // Online by default, so every existing row and the website checkout
+  // stay unchanged. An in_store order is created already `delivered`
+  // (handed over at the counter), with no user and no address: its
+  // shipping* fields hold only the optional customer name/phone staff
+  // typed in (shippingName/shippingPhone), the rest empty strings, and
+  // display code hides the address block for this channel.
+  channel           OrderChannel   @default(online)
+  // In-store only (see PaymentMethod). Null for online orders.
+  paymentMethod     PaymentMethod?
+  // Cash handed over by the customer, for the receipt's "change" line.
+  // Null for card payments and online orders.
+  cashReceivedCents Int?
+
   // Shipping address is snapshotted inline at checkout time so the order
   // stays accurate even if the customer later edits/deletes the saved
   // Address it was copied from. There's no billing address (no payments),
@@ -471,6 +502,7 @@ model Order {
 
   @@index([userId])
   @@index([status])
+  @@index([channel, createdAt])
   @@index([createdAt])
   // Enforces "one redemption per customer per code" atomically at the DB
   // level — Postgres treats every NULL as distinct in a unique index, so
