@@ -254,6 +254,14 @@ model ProductVariant {
   // profit/margin figures via OrderItem.costCentsSnapshot (see that
   // model's comment) — never read live from here for a past order.
   costCents          Int?
+  // Scannable barcode for this exact size + color: usually the EAN/UPC
+  // printed on the brand's own tag, linked by scanning it in
+  // /admin/barcodes. Per variant, not per product, because stock is
+  // tracked per size + color. Nullable (a variant has none until someone
+  // links one) and unique, so one barcode can never resolve to two
+  // variants; Postgres allows any number of NULLs in a unique index.
+  // Always stored normalized (see src/lib/barcode.ts).
+  barcode            String?  @unique
   inventoryQuantity  Int      @default(0)
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
