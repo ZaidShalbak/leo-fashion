@@ -56,7 +56,7 @@ export default async function AdminAnalyticsPage() {
       getRevenueByDay(30),
       getOrderStatusCounts(),
       getTopProducts(10),
-      getRevenueByDeliveryZone(t("noDeliveryZone")),
+      getRevenueByDeliveryZone(t("noDeliveryZone"), t("inStoreZone")),
       getDiscountCodeUsage(),
       getProfitSummary(),
     ]);

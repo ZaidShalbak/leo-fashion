@@ -885,3 +885,37 @@ unlabelled items can be sold by tapping them on screen. Decisions worth knowing 
   `/en|ar/admin/barcodes` were confirmed to redirect cleanly to `/login`. Worth a real click-through
   with a scanner.
 - **`prisma migrate deploy` must run against production before this branch merges to `main`.**
+
+Current phase: **In-store selling, phase 2 of 5: the counter sale screen — complete.** Staff ring up
+in-store sales on the website itself at `/[locale]/pos` (also linked from the admin sidebar as "In-store
+sale"), so the shop and online orders share one stock count. Decisions worth knowing about:
+
+- **A counter sale is an `Order` with `channel = in_store`**, not a separate table: new enums
+  `OrderChannel` (`online`/`in_store`, default `online`) and `PaymentMethod` (`cash`/`card`), plus
+  `Order.paymentMethod` and `Order.cashReceivedCents` (migration
+  `20261217120000_add_in_store_sales`, additive). It's created already `delivered`, with no user and no
+  address: `shippingName`/`shippingPhone` hold the optional customer name/phone, the other required
+  shipping fields are empty strings. `Order` still has no payment *status* (section 2): this records
+  only *how* the customer paid at the counter, for end-of-day totals.
+- **`createInStoreSale` (`src/server/actions/admin/pos.ts`) follows `placeOrder`'s rules**: the screen
+  sends only variant ids and quantities; prices (including live Sales) are re-read in the transaction,
+  and stock comes off with the conditional `updateMany`, so the counter and an online checkout racing
+  for the last unit can't both win (covered by a race test). Product status isn't checked: an archived
+  item in the customer's hand is still sellable by barcode.
+- **Counter discount is any whole percentage (0–100)**, chosen by staff, stored in
+  `discountPercentSnapshot` with no `DiscountCode`. Cash sales record the cash received; change is
+  computed (`src/lib/pos.ts`), never stored, and a cash amount below the total is refused server-side.
+- **Scanning on the sale screen** checks the loaded catalog first, then falls back to `lookupBarcode`
+  (for barcodes on products hidden from the grid). Printable keys typed while focus is elsewhere are
+  redirected into the scan box, so a scan is never lost.
+- **Receipt**: `/[locale]/pos/receipt/[orderId]` (`?print=1` opens the print dialog), an 80mm-wide
+  column that also prints on A4. The receipt number is the same last-8-of-id as online order numbers.
+- **Admin**: orders list gets an All/Online/In-store filter (`?channel=`) and an "In-store · Cash/Card"
+  badge; an in-store order's detail page hides the status timeline/control and the shipping address and
+  shows payment and customer instead. Analytics' revenue-by-delivery-zone puts counter sales in their own
+  "In-store sales" bucket.
+- Until phase 3 adds a staff role, only admins can open the sale screen. Verified in a local browser by
+  temporarily stubbing `requireAdmin` (reverted): scan (incl. Arabic digits), unknown barcode, picker,
+  discount, cash change, complete sale, receipt, admin list/detail. Worth a real click-through with a
+  scanner and the shop's printer.
+- **`prisma migrate deploy` must run against production before this branch merges to `main`.**

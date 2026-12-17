@@ -1,6 +1,7 @@
 import type { Order, OrderItem, OrderStatus } from "@prisma/client";
 
 import { calculateTotalCents } from "@/lib/cart-totals";
+import { calculateChangeCents } from "@/lib/pos";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { getTranslator } from "@/i18n/getTranslator";
 import type { AppLocale } from "@/i18n/routing";
@@ -46,6 +47,12 @@ export function OrderDetail({
     ORDER_STATUSES.map((status) => [status, tStatus(status)])
   ) as Record<OrderStatus, string>;
   const dateLocale = locale === "ar" ? "ar" : "en-US";
+  const inStore = order.channel === "in_store";
+  const totalCents = calculateTotalCents(
+    order.subtotalCents,
+    order.discountCents,
+    order.deliveryFeeCents ?? 0
+  );
 
   return (
     <div className="space-y-8">
@@ -64,7 +71,11 @@ export function OrderDetail({
             })}
           </p>
         </div>
-        <OrderStatusBadge status={order.status} labels={statusLabels} />
+        {inStore ? (
+          <span className="rounded-full border px-2.5 py-0.5 text-xs font-medium">{t("inStoreSale")}</span>
+        ) : (
+          <OrderStatusBadge status={order.status} labels={statusLabels} />
+        )}
       </div>
 
       <div>
@@ -100,7 +111,9 @@ export function OrderDetail({
               <span>
                 {order.discountCodeSnapshot
                   ? t("discountWithCode", { code: order.discountCodeSnapshot })
-                  : t("discount")}
+                  : order.discountPercentSnapshot
+                    ? t("discountPercent", { percent: order.discountPercentSnapshot })
+                    : t("discount")}
               </span>
               <span>−{formatPriceCents(order.discountCents)}</span>
             </div>
@@ -121,19 +134,37 @@ export function OrderDetail({
           )}
           <div className="flex justify-between text-sm font-medium">
             <span>{t("total")}</span>
-            <span>
-              {formatPriceCents(
-                calculateTotalCents(
-                  order.subtotalCents,
-                  order.discountCents,
-                  order.deliveryFeeCents ?? 0
-                )
-              )}
-            </span>
+            <span>{formatPriceCents(totalCents)}</span>
           </div>
         </div>
       </div>
 
+      {inStore ? (
+        // A counter sale has no address: show how it was paid and the
+        // optional customer details instead (see Order.channel).
+        <div className="space-y-1 text-sm">
+          <p className="mb-2 font-medium">{t("payment")}</p>
+          <p className="text-muted-foreground">
+            {order.paymentMethod === "card" ? t("paidByCard") : t("paidInCash")}
+          </p>
+          {order.cashReceivedCents != null && (
+            <p className="text-muted-foreground">
+              {t("cashReceived", { amount: formatPriceCents(order.cashReceivedCents) })} ·{" "}
+              {t("changeGiven", {
+                amount: formatPriceCents(
+                  calculateChangeCents(totalCents, order.cashReceivedCents) ?? 0
+                ),
+              })}
+            </p>
+          )}
+          {(order.shippingName || order.shippingPhone) && (
+            <p className="text-muted-foreground">
+              {t("customer")}: {order.shippingName || "—"}
+              {order.shippingPhone && <span dir="ltr"> · {order.shippingPhone}</span>}
+            </p>
+          )}
+        </div>
+      ) : (
       <div>
         <p className="mb-2 text-sm font-medium">{t("shippingAddress")}</p>
         <p className="text-muted-foreground text-sm">
@@ -165,6 +196,7 @@ export function OrderDetail({
           </a>
         )}
       </div>
+      )}
 
       {order.trackingNumber && (
         <div>

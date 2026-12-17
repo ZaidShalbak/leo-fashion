@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 
-import type { OrderStatus } from "@prisma/client";
+import type { OrderChannel, OrderStatus } from "@prisma/client";
 
 import { db } from "@/server/db";
 
@@ -12,6 +12,7 @@ type AnalyticsOrder = {
   subtotalCents: number;
   discountCents: number;
   deliveryZoneNameSnapshot: string | null;
+  channel: OrderChannel;
   discountCodeSnapshot: string | null;
   items: {
     titleSnapshot: string;
@@ -40,6 +41,7 @@ const getOrdersForAnalytics = cache(async (): Promise<AnalyticsOrder[]> => {
       subtotalCents: true,
       discountCents: true,
       deliveryZoneNameSnapshot: true,
+      channel: true,
       discountCodeSnapshot: true,
       items: {
         select: {
@@ -168,14 +170,19 @@ export type DeliveryZoneRevenue = { zoneName: string; revenueCents: number };
  * under a caller-supplied fallback label rather than silently dropped,
  * so that revenue isn't just missing from the chart. */
 export async function getRevenueByDeliveryZone(
-  unknownZoneLabel: string
+  unknownZoneLabel: string,
+  inStoreLabel: string
 ): Promise<DeliveryZoneRevenue[]> {
   const orders = await getOrdersForAnalytics();
   const byZone = new Map<string, number>();
 
   for (const order of orders) {
     if (!isRevenueEligible(order)) continue;
-    const zoneName = order.deliveryZoneNameSnapshot ?? unknownZoneLabel;
+    // Counter sales have no delivery: their own bucket, not "unknown zone".
+    const zoneName =
+      order.channel === "in_store"
+        ? inStoreLabel
+        : (order.deliveryZoneNameSnapshot ?? unknownZoneLabel);
     byZone.set(zoneName, (byZone.get(zoneName) ?? 0) + orderRevenueCents(order));
   }
 

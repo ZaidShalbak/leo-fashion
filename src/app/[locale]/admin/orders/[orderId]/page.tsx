@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { db } from "@/server/db";
+import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { OrderDetail } from "@/components/storefront/OrderDetail";
 import { OrderStatusTimeline } from "@/components/storefront/OrderStatusTimeline";
@@ -40,19 +41,40 @@ export default async function AdminOrderDetailPage({
     <div className="max-w-6xl">
       <MarkOrderViewed orderId={order.id} alreadyViewed={order.viewedByAdminAt !== null} />
       <p className="text-muted-foreground mb-6 text-sm">
-        {t("customerLine", { name: customerName || "—", email: customerEmail })}
-        {!order.userId && <span className="ms-1">({t("guestLabel")})</span>}
+        {order.channel === "in_store" ? (
+          <>
+            {t("inStoreLine")}{" "}
+            <Link
+              href={`/pos/receipt/${order.id}`}
+              className="text-foreground underline underline-offset-2"
+            >
+              {t("viewReceipt")}
+            </Link>
+          </>
+        ) : (
+          <>
+            {t("customerLine", { name: customerName || "—", email: customerEmail })}
+            {!order.userId && <span className="ms-1">({t("guestLabel")})</span>}
+          </>
+        )}
       </p>
 
-      <div className="grid gap-10 lg:grid-cols-[1fr_260px_300px]">
-        <OrderDetail order={order} locale={locale as AppLocale} showWhatsAppButton />
-        <OrderStatusTimeline order={order} locale={locale as AppLocale} />
-        <OrderStatusControl
-          orderId={order.id}
-          currentStatus={order.status}
-          currentTrackingNumber={order.trackingNumber}
-        />
-      </div>
+      {order.channel === "in_store" ? (
+        // Completed at the counter: there's no fulfillment to track.
+        <div className="max-w-2xl">
+          <OrderDetail order={order} locale={locale as AppLocale} showWhatsAppButton />
+        </div>
+      ) : (
+        <div className="grid gap-10 lg:grid-cols-[1fr_260px_300px]">
+          <OrderDetail order={order} locale={locale as AppLocale} showWhatsAppButton />
+          <OrderStatusTimeline order={order} locale={locale as AppLocale} />
+          <OrderStatusControl
+            orderId={order.id}
+            currentStatus={order.status}
+            currentTrackingNumber={order.trackingNumber}
+          />
+        </div>
+      )}
     </div>
   );
 }
