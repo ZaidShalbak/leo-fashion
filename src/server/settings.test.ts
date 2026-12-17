@@ -1,0 +1,26 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+const findUnique = vi.hoisted(() => vi.fn());
+vi.mock("@/server/db", () => ({ db: { storeSettings: { findUnique } } }));
+
+const { getPosMaxDiscountPercent, getStoreSettings } = await import("./settings");
+
+describe("getPosMaxDiscountPercent", () => {
+  it("doesn't limit admins", async () => {
+    findUnique.mockResolvedValue({ salesPageVisible: true, posMaxStaffDiscountPercent: 10 });
+    expect(await getPosMaxDiscountPercent({ role: "admin" })).toBe(100);
+  });
+
+  it("uses the stored limit for staff", async () => {
+    findUnique.mockResolvedValue({ salesPageVisible: true, posMaxStaffDiscountPercent: 10 });
+    expect(await getPosMaxDiscountPercent({ role: "staff" })).toBe(10);
+  });
+
+  it("defaults to 20% before any setting is saved", async () => {
+    findUnique.mockResolvedValue(null);
+    expect(await getPosMaxDiscountPercent({ role: "staff" })).toBe(20);
+    expect(await getStoreSettings()).toEqual({ salesPageVisible: true, posMaxStaffDiscountPercent: 20 });
+  });
+});

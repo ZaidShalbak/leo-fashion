@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { db } from "@/server/db";
-import { requireAdmin } from "@/server/auth";
+import { requireStaff } from "@/server/auth";
 import { logAudit } from "@/server/audit";
 import type { ActionResult } from "./products";
 
@@ -24,7 +24,7 @@ export type AdjustInventoryInput = z.infer<typeof adjustInventorySchema>;
  * correcting it by hand.
  */
 export async function adjustInventory(input: AdjustInventoryInput): Promise<ActionResult> {
-  const admin = await requireAdmin();
+  const admin = await requireStaff();
   const parsed = adjustInventorySchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid request." };

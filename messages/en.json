@@ -468,7 +468,8 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "languageSwitcherLabel": "Language",
-    "navPos": "In-store sale"
+    "navPos": "In-store sale",
+    "navStaff": "Staff"
   },
   "AdminBrands": {
     "metaTitle": "Brands — Admin",
@@ -590,7 +591,9 @@
     "errorOutOfStock": "Not enough stock for {item} (only {available} left). Nothing was sold.",
     "errorCashTooLow": "Cash received is less than the total.",
     "errorNotFound": "An item in this sale no longer exists. Remove it and try again.",
-    "errorGeneric": "The sale couldn't be saved. Please try again."
+    "errorGeneric": "The sale couldn't be saved. Please try again.",
+    "discountLimit": "Staff can give up to {percent}% off.",
+    "errorDiscountTooHigh": "The discount is over the {percent}% staff limit. Ask an admin."
   },
   "PosReceipt": {
     "print": "Print",
@@ -605,7 +608,41 @@
     "card": "Card",
     "cashReceived": "Cash received",
     "change": "Change",
-    "thanks": "Thank you for shopping at Leo Fashion"
+    "thanks": "Thank you for shopping at Leo Fashion",
+    "servedBy": "Served by: {name}"
+  },
+  "AdminStaff": {
+    "metaTitle": "Staff",
+    "heading": "Staff",
+    "intro": "Staff accounts can use the in-store sale screen, link barcodes, adjust stock and process orders. They can't change products, prices, promotions or settings, or see analytics.",
+    "addHeading": "Add a staff member",
+    "addHint": "Creates a sign-in for them. If the email already has a customer account, that account becomes a staff account and keeps its own password.",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password (8+ characters)",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "add": "Add staff member",
+    "adding": "Adding…",
+    "added": "Staff member added. They can sign in now.",
+    "addedPromoted": "Existing account changed to staff. They sign in with their own password.",
+    "columnSales": "In-store sales",
+    "empty": "No staff members yet.",
+    "remove": "Remove access",
+    "cancel": "Cancel",
+    "removeConfirmTitle": "Remove staff access for {name}?",
+    "removeConfirmDescription": "Their account becomes an ordinary customer account. Their past sales are kept.",
+    "limitLabel": "Maximum staff discount at the counter",
+    "limitHint": "Staff can give up to this percentage off a sale. Admins aren't limited.",
+    "save": "Save",
+    "limitSaved": "Saved.",
+    "limitInvalid": "Enter a whole number from 0 to 100.",
+    "errorInvalid": "Check the name, email and password (at least 8 characters).",
+    "errorAlreadyStaff": "This person is already a staff member.",
+    "errorIsAdmin": "This email belongs to an admin account.",
+    "errorEmailInUse": "This email already has a sign-in. Use a different email.",
+    "errorCreateFailed": "The account couldn't be created. Please try again.",
+    "errorNotStaff": "This account isn't a staff member anymore."
   },
   "AdminCollections": {
     "metaTitle": "Categories — Admin",
@@ -669,7 +706,8 @@
     "inStoreBadge": "In-store",
     "paymentCard": "Card",
     "paymentCash": "Cash",
-    "walkInCustomer": "Walk-in customer"
+    "walkInCustomer": "Walk-in customer",
+    "inStoreLineBy": "Sold at the shop counter by {name}."
   },
   "AdminDiscountCodes": {
     "metaTitle": "Discount codes — Admin",

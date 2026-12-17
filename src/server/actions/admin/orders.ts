@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/server/db";
-import { requireAdmin } from "@/server/auth";
+import { requireStaff } from "@/server/auth";
 import { logAudit } from "@/server/audit";
 import { sendCustomerOrderStatusEmail } from "@/server/email";
 import {
@@ -27,7 +27,7 @@ const NOTIFIABLE_STATUSES = ["shipped", "delivered", "cancelled"] as const;
 export async function updateOrderStatus(
   input: UpdateOrderStatusInput
 ): Promise<ActionResult> {
-  const admin = await requireAdmin();
+  const admin = await requireStaff();
   const parsed = updateOrderStatusSchema.safeParse(input);
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid request." };
@@ -111,7 +111,7 @@ export async function updateOrderStatus(
 export async function markOrderViewed(
   orderId: string
 ): Promise<ActionResult> {
-  await requireAdmin();
+  await requireStaff();
   const parsed = markOrderViewedSchema.safeParse({ orderId });
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid request." };

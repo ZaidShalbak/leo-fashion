@@ -15,8 +15,13 @@ datasource db {
 // Enums
 // ---------------------------------------------------------------------------
 
+// staff: shop employees. They can sell at the counter (/pos), link
+// barcodes, adjust stock and process orders, but not change the catalog,
+// prices, promotions or settings, nor see analytics. See requireStaff()
+// in src/server/auth.ts and the (owner) route group under admin.
 enum UserRole {
   customer
+  staff
   admin
 }
 
@@ -85,7 +90,9 @@ model User {
   addresses     Address[]
   auditLogs     AuditLog[]
   cart          Cart?
-  orders        Order[]
+  orders        Order[]        @relation("CustomerOrders")
+  // In-store sales this staff member/admin rang up at the counter.
+  soldOrders    Order[]        @relation("SoldOrders")
   wishlistItems WishlistItem[]
 
   @@index([role])
@@ -123,18 +130,18 @@ model Address {
 // ---------------------------------------------------------------------------
 
 model Collection {
-  id          String   @id @default(cuid())
-  title       String
-  handle      String   @unique
-  description String?
+  id            String   @id @default(cuid())
+  title         String
+  handle        String   @unique
+  description   String?
   // Optional Arabic overrides for the storefront's ar locale — see
   // Product.titleAr's comment for the full reasoning (same pattern here).
   // Null/empty means "no Arabic override yet"; the storefront falls back
   // to title/description in that case (src/lib/localizedContent.ts).
   titleAr       String?
   descriptionAr String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   products ProductCollection[]
   sales    Sale[]
@@ -146,16 +153,16 @@ model Collection {
 // products get backfilled by a one-off script rather than a hard schema
 // requirement that would break on a database that already has rows.
 model Brand {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  logoUrl     String?
-  description String?
+  id            String   @id @default(cuid())
+  name          String
+  slug          String   @unique
+  logoUrl       String?
+  description   String?
   // Optional Arabic overrides — see Product.titleAr's comment.
   nameAr        String?
   descriptionAr String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   products Product[]
   sales    Sale[]
@@ -188,12 +195,12 @@ model Product {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
 
-  variants      ProductVariant[]
-  images        ProductImage[]
-  collections   ProductCollection[]
-  cartItems     CartItem[]
-  orderItems    OrderItem[]
-  wishlistedBy  WishlistItem[]
+  variants     ProductVariant[]
+  images       ProductImage[]
+  collections  ProductCollection[]
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  wishlistedBy WishlistItem[]
 
   @@index([status])
   @@index([brandId])
@@ -302,7 +309,7 @@ model ProductVariant {
 // no live HeroBanner rows, so the homepage is never left with an empty
 // carousel while an admin hasn't set any banners up yet.
 model HeroBanner {
-  id           String  @id @default(cuid())
+  id           String    @id @default(cuid())
   // Always a dedicated hero photo — never reused directly from
   // ProductImage/Collection, since hero banners want a different crop
   // (wide, 16:9–21:9) than product photos. Uploaded via
@@ -315,26 +322,26 @@ model HeroBanner {
   // own stylized text into the image itself (see the seasonal-sale
   // banners) and don't want a second, redundant text layer on top of it,
   // so this isn't required the way it was originally.
-  headline String?
-  subtext  String?
+  headline     String?
+  subtext      String?
   // Both optional independently — a banner can be a plain photo + headline
   // with no button, or add a labeled CTA. ctaUrl is where the *whole*
   // slide links to either way (see HeroCarousel), so a banner without a
   // ctaLabel is still clickable; ctaLabel just adds a visible button chip.
-  ctaLabel String?
-  ctaUrl   String
+  ctaLabel     String?
+  ctaUrl       String
   // Manual drag-and-drop order in the admin UI — an explicit Int rather
   // than relying on createdAt, so reordering doesn't require faking
   // timestamps. Rewritten in full by reorderHeroBanners whenever the order
   // changes (see src/server/actions/admin/heroBanners.ts).
-  position Int @default(0)
-  isActive Boolean @default(true)
+  position     Int       @default(0)
+  isActive     Boolean   @default(true)
   // Optional scheduling window — both null means "always live" once
   // active. Date-only inputs from the admin form are converted to
   // start-of-day/end-of-day UTC (src/lib/heroBanners.ts's
   // startOfDayUtc/endOfDayUtc), same pattern DiscountCode.expiresAt uses.
-  startsAt DateTime?
-  endsAt   DateTime?
+  startsAt     DateTime?
+  endsAt       DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -347,12 +354,12 @@ model HeroBanner {
 // ---------------------------------------------------------------------------
 
 model Cart {
-  id     String @id @default(cuid())
-  userId String? @unique
-  user   User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                  String  @id @default(cuid())
+  userId              String? @unique
+  user                User?   @relation(fields: [userId], references: [id], onDelete: Cascade)
   // Set for guest (unauthenticated) carts, read from a cookie. Merged into
   // the user's cart on login, then cleared — see Phase 3.
-  guestToken String? @unique
+  guestToken          String? @unique
   // The code text the customer last successfully applied (see
   // applyDiscountCode), normalized uppercase. Deliberately just a string,
   // not a DiscountCode relation — this is a non-authoritative "what to try
@@ -392,21 +399,21 @@ model CartItem {
 // ---------------------------------------------------------------------------
 
 model Order {
-  id     String      @id @default(cuid())
+  id         String      @id @default(cuid())
   // Nullable — guest checkout (no account) is allowed. onDelete: Restrict
   // kept explicit rather than left to Prisma's default-for-optional-
   // relations (SetNull), since there's no user-deletion feature anywhere
   // in this app and a deleted user's real orders should never silently
   // start looking like guest orders.
-  userId String?
-  user   User?       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  userId     String?
+  user       User?       @relation("CustomerOrders", fields: [userId], references: [id], onDelete: Restrict)
   // Contact email for a guest order (userId null) — a signed-in order has
   // no need for this, since user.email already covers it; always null
   // once a guest order is later claimed into an account (see signUp's
   // claimOrderId param in auth.ts), since user.email takes over from
   // there.
   guestEmail String?
-  status OrderStatus @default(pending)
+  status     OrderStatus @default(pending)
 
   // Online by default, so every existing row and the website checkout
   // stay unchanged. An in_store order is created already `delivered`
@@ -420,6 +427,10 @@ model Order {
   // Cash handed over by the customer, for the receipt's "change" line.
   // Null for card payments and online orders.
   cashReceivedCents Int?
+  // Who rang up an in_store sale (null for online orders). SetNull so
+  // removing an employee's account later never deletes their sales.
+  soldByUserId      String?
+  soldBy            User?          @relation("SoldOrders", fields: [soldByUserId], references: [id], onDelete: SetNull)
 
   // Shipping address is snapshotted inline at checkout time so the order
   // stays accurate even if the customer later edits/deletes the saved
@@ -500,10 +511,6 @@ model Order {
 
   items OrderItem[]
 
-  @@index([userId])
-  @@index([status])
-  @@index([channel, createdAt])
-  @@index([createdAt])
   // Enforces "one redemption per customer per code" atomically at the DB
   // level — Postgres treats every NULL as distinct in a unique index, so
   // this only ever constrains the (real code, user) pairs, never the many
@@ -511,6 +518,10 @@ model Order {
   // in src/server/actions/order.ts for how the resulting P2002 is turned
   // into a friendly error.
   @@unique([discountCodeId, userId])
+  @@index([userId])
+  @@index([status])
+  @@index([channel, createdAt])
+  @@index([createdAt])
 }
 
 // A delivery destination the customer picks at checkout, each with its own
@@ -531,7 +542,7 @@ model DeliveryZone {
   // HeroBanner.position for that pattern): with only ever a handful of
   // delivery areas and no visual/marketing reason to reorder often, a
   // number field is simpler and this isn't worth the added complexity.
-  position Int @default(0)
+  position Int     @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -584,10 +595,10 @@ model Sale {
 // a limited redemption count or falsely mark it "used" for someone who
 // never actually checked out.
 model DiscountCode {
-  id         String  @id @default(cuid())
-  code       String  @unique
-  percentOff Int
-  isActive   Boolean @default(true)
+  id               String    @id @default(cuid())
+  code             String    @unique
+  percentOff       Int
+  isActive         Boolean   @default(true)
   // End-of-day (UTC) on the given date is treated as the expiry moment —
   // see src/lib/validators/discount.ts. Null means it never expires.
   expiresAt        DateTime?
@@ -597,8 +608,8 @@ model DiscountCode {
   // inside placeOrder's transaction — the same race-safe pattern already
   // used for ProductVariant.inventoryQuantity — so two concurrent
   // checkouts racing for the last redemption slot can't both succeed.
-  maxRedemptions  Int?
-  redemptionCount Int  @default(0)
+  maxRedemptions   Int?
+  redemptionCount  Int       @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -622,10 +633,10 @@ model OrderItem {
   variant   ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
 
   // Snapshot of the product/variant at order time — the historical record.
-  titleSnapshot String
-  size          String
-  color         String
-  priceCents    Int
+  titleSnapshot               String
+  size                        String
+  color                       String
+  priceCents                  Int
   // The pre-sale price, snapshotted at order time — null when no Sale
   // applied to this line. Same "snapshot, never re-derive" philosophy as
   // discountCodeSnapshot/deliveryZoneNameSnapshot on Order: a later Sale
@@ -639,8 +650,8 @@ model OrderItem {
   // the variant when this order was placed; /admin/analytics treats null
   // as "unknown," never as 0, so editing a variant's cost later can never
   // silently rewrite a past order's profit figures.
-  costCentsSnapshot Int?
-  quantity      Int
+  costCentsSnapshot           Int?
+  quantity                    Int
 
   @@index([orderId])
 }
@@ -659,15 +670,15 @@ model AuditLog {
   actor       User     @relation(fields: [actorUserId], references: [id])
   // Dotted action name, e.g. "product.create", "inventory.adjust",
   // "order.status_update".
-  action     String
-  targetType String
-  targetId   String
+  action      String
+  targetType  String
+  targetId    String
   // Free-form details specific to the action (e.g. { delta, reason,
   // previousQuantity, newQuantity } for inventory.adjust). Deliberately
   // untyped at the schema level — see src/server/audit.ts for the shapes
   // each action actually writes.
-  metadata  Json?
-  createdAt DateTime @default(now())
+  metadata    Json?
+  createdAt   DateTime @default(now())
 
   @@index([actorUserId])
   @@index([targetType, targetId])
@@ -695,6 +706,10 @@ model StoreSettings {
   // shoppers until everything's ready. Defaults to true so existing
   // stores see no behavior change until an admin explicitly hides it.
   salesPageVisible Boolean @default(true)
+
+  // Highest discount % a staff member may give at the counter (/pos).
+  // Admins aren't limited. Set on /admin/staff.
+  posMaxStaffDiscountPercent Int @default(20)
 
   updatedAt DateTime @updatedAt
 }

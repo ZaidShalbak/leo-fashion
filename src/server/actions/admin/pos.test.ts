@@ -37,6 +37,13 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
+// The staff discount limit is a shared StoreSettings row that staff.test.ts
+// changes while test files run in parallel, so pin it here: staff 15%,
+// admins unlimited (the same rule getPosMaxDiscountPercent applies).
+vi.mock("@/server/settings", () => ({
+  getPosMaxDiscountPercent: async (user: { role: string }) => (user.role === "admin" ? 100 : 15),
+}));
+
 const { db } = await import("@/server/db");
 const { createInStoreSale } = await import("./pos");
 
@@ -47,6 +54,7 @@ function actAs(user: { supabaseId: string } | null) {
 const stamp = Date.now();
 let adminUser: { id: string; supabaseId: string };
 let customerUser: { id: string; supabaseId: string };
+let staffUser: { id: string; supabaseId: string };
 let brandId: string;
 let jeansId: string;
 let teeId: string;
@@ -68,6 +76,10 @@ beforeAll(async () => {
       email: `customer-pos-test-${stamp}@example.com`,
       role: "customer",
     },
+  });
+
+  staffUser = await db.user.create({
+    data: { supabaseId: `test-staff-pos-${stamp}`, email: `staff-pos-test-${stamp}@example.com`, role: "staff" },
   });
 
   const brand = await db.brand.create({ data: { name: `TEST Brand pos ${stamp}`, slug: `test-brand-pos-${stamp}` } });
@@ -115,16 +127,17 @@ afterAll(async () => {
   await db.order.deleteMany({
     where: { channel: "in_store", items: { some: { productId: { in: [jeansId, teeId] } } } },
   });
-  await db.auditLog.deleteMany({ where: { actorUserId: adminUser.id } });
+  await db.auditLog.deleteMany({ where: { actorUserId: { in: [adminUser.id, staffUser.id] } } });
   await db.product.deleteMany({ where: { id: { in: [jeansId, teeId] } } }).catch(() => {});
   await db.brand.delete({ where: { id: brandId } }).catch(() => {}); // cascades the TEST sale
   await db.user.delete({ where: { id: adminUser.id } }).catch(() => {});
   await db.user.delete({ where: { id: customerUser.id } }).catch(() => {});
+  await db.user.delete({ where: { id: staffUser.id } }).catch(() => {});
   await db.$disconnect();
 });
 
-describe("requireAdmin gating", () => {
-  it("redirects signed-out and non-admin callers without touching stock", async () => {
+describe("requireStaff gating", () => {
+  it("redirects signed-out callers and customers without touching stock", async () => {
     actAs(null);
     await expect(
       createInStoreSale({ lines: [{ variantId: jeans32, quantity: 1 }], paymentMethod: "cash" })
@@ -172,6 +185,7 @@ describe("createInStoreSale", () => {
       shippingPhone: "0599000000",
       deliveryFeeCents: null,
       localeSnapshot: "ar",
+      soldByUserId: adminUser.id,
     });
     expect(order.viewedByAdminAt).not.toBeNull();
     const tee = order.items.find((i) => i.variantId === teeM)!;
@@ -250,5 +264,43 @@ describe("createInStoreSale", () => {
     ]);
     expect([a.success, b.success].filter(Boolean)).toHaveLength(1);
     expect(await stock(jeans34)).toBe(0);
+  });
+});
+
+describe("staff sales and the discount limit", () => {
+  it("lets staff sell, recording who rang it up, within the discount limit", async () => {
+    actAs(staffUser);
+    const result = await createInStoreSale({
+      lines: [{ variantId: teeM, quantity: 1 }],
+      discountPercent: 15,
+      paymentMethod: "card",
+    });
+    expect(result).toMatchObject({ success: true, totalCents: 5278 }); // 62.10 − 15% (9.315 → 9.32)
+    if (!result.success) return;
+    const order = await db.order.findUniqueOrThrow({ where: { id: result.orderId } });
+    expect(order).toMatchObject({ soldByUserId: staffUser.id, discountPercentSnapshot: 15, discountCents: 932 });
+    const audit = await db.auditLog.findFirst({
+      where: { actorUserId: staffUser.id, action: "order.in_store_sale", targetId: result.orderId },
+    });
+    expect(audit?.metadata).toMatchObject({ discountPercent: 15, discountCents: 932 });
+  });
+
+  it("refuses a staff discount over the limit without touching stock", async () => {
+    actAs(staffUser);
+    const before = await stock(teeM);
+    expect(
+      await createInStoreSale({ lines: [{ variantId: teeM, quantity: 1 }], discountPercent: 16, paymentMethod: "card" })
+    ).toEqual({ success: false, code: "discountTooHigh", maxDiscountPercent: 15 });
+    expect(await stock(teeM)).toBe(before);
+  });
+
+  it("doesn't limit admins", async () => {
+    actAs(adminUser);
+    const result = await createInStoreSale({
+      lines: [{ variantId: teeM, quantity: 1 }],
+      discountPercent: 50,
+      paymentMethod: "card",
+    });
+    expect(result).toMatchObject({ success: true, totalCents: 3105 });
   });
 });

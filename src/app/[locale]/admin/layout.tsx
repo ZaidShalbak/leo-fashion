@@ -11,12 +11,13 @@ import {
   StoreIcon,
   TagIcon,
   TruckIcon,
+  UsersIcon,
   ImageIcon as HeroBannerIcon,
   WarehouseIcon,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { requireAdmin } from "@/server/auth";
+import { requireStaff } from "@/server/auth";
 import { db } from "@/server/db";
 import { Link } from "@/i18n/navigation";
 import { SignOutButton } from "@/components/storefront/SignOutButton";
@@ -47,15 +48,15 @@ const NAV_GROUPS = [
       { href: "/admin/products", labelKey: "navProducts", Icon: ShirtIcon } as const,
       { href: "/admin/brands", labelKey: "navBrands", Icon: TagIcon } as const,
       { href: "/admin/collections", labelKey: "navCategories", Icon: LayersIcon } as const,
-      { href: "/admin/inventory", labelKey: "navInventory", Icon: WarehouseIcon } as const,
-      { href: "/admin/barcodes", labelKey: "navBarcodes", Icon: ScanBarcodeIcon } as const,
+      { href: "/admin/inventory", labelKey: "navInventory", Icon: WarehouseIcon, staff: true } as const,
+      { href: "/admin/barcodes", labelKey: "navBarcodes", Icon: ScanBarcodeIcon, staff: true } as const,
     ],
   },
   {
     key: "commerce",
     items: [
-      { href: "/pos", labelKey: "navPos", Icon: ReceiptIcon } as const,
-      { href: "/admin/orders", labelKey: "navOrders", Icon: ClipboardListIcon } as const,
+      { href: "/pos", labelKey: "navPos", Icon: ReceiptIcon, staff: true } as const,
+      { href: "/admin/orders", labelKey: "navOrders", Icon: ClipboardListIcon, staff: true } as const,
       { href: "/admin/discount-codes", labelKey: "navDiscountCodes", Icon: PercentIcon } as const,
       { href: "/admin/sales", labelKey: "navSales", Icon: BadgePercentIcon } as const,
       { href: "/admin/delivery-zones", labelKey: "navDeliveryAreas", Icon: TruckIcon } as const,
@@ -68,7 +69,16 @@ const NAV_GROUPS = [
       { href: "/admin/hero-banners", labelKey: "navHeroBanners", Icon: HeroBannerIcon } as const,
     ],
   },
-] satisfies { key: string; items: readonly { href: string; labelKey: string; Icon: typeof ShirtIcon }[] }[];
+  {
+    key: "team",
+    items: [{ href: "/admin/staff", labelKey: "navStaff", Icon: UsersIcon } as const],
+  },
+] satisfies {
+  key: string;
+  // staff: also shown to (and usable by) staff accounts. Unmarked items
+  // are admin-only, enforced by the (owner) route group's layout.
+  items: readonly { href: string; labelKey: string; Icon: typeof ShirtIcon; staff?: boolean }[];
+}[];
 
 /**
  * Nested layout under src/app/[locale]/layout.tsx — admin no longer owns
@@ -89,16 +99,20 @@ export default async function AdminLayout({
   children,
 }: LayoutProps<"/[locale]/admin">) {
   // Explicit gate — a route living under /admin is not itself a security
-  // boundary, per CLAUDE.md. Every admin page (and every admin server
-  // action) checks this independently too.
-  await requireAdmin();
+  // boundary, per CLAUDE.md. Staff get in here too, but only to the pages
+  // outside the (owner) route group, which re-checks requireAdmin(); every
+  // server action checks its own role as well.
+  const user = await requireStaff();
+  const isAdmin = user.role === "admin";
   const newOrderCount = await db.order.count({ where: { viewedByAdminAt: null } });
   const t = await getTranslations("AdminLayout");
 
   const navGroups = NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.map((item) => ({ ...item, label: t(item.labelKey) })),
-  }));
+    items: group.items
+      .filter((item) => isAdmin || ("staff" in item && item.staff))
+      .map((item) => ({ ...item, label: t(item.labelKey) })),
+  })).filter((group) => group.items.length > 0);
   // AdminMobileNav is a Client Component — it can't receive the Icon
   // component references above as props (React can't serialize a
   // function/component reference across the server/client boundary

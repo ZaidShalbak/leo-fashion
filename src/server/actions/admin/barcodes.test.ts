@@ -51,6 +51,7 @@ const CODE_B = `98${String(stamp).slice(-11)}`;
 
 let adminUser: { id: string; supabaseId: string };
 let customerUser: { id: string; supabaseId: string };
+let staffUser: { id: string; supabaseId: string };
 let productId: string;
 let blackVariantId: string;
 let navyVariantId: string;
@@ -61,6 +62,13 @@ beforeAll(async () => {
       supabaseId: `test-admin-barcodes-${stamp}`,
       email: `admin-barcodes-test-${stamp}@example.com`,
       role: "admin",
+    },
+  });
+  staffUser = await db.user.create({
+    data: {
+      supabaseId: `test-staff-barcodes-${stamp}`,
+      email: `staff-barcodes-test-${stamp}@example.com`,
+      role: "staff",
     },
   });
   customerUser = await db.user.create({
@@ -102,10 +110,11 @@ afterAll(async () => {
   await db.product.delete({ where: { id: productId } }).catch(() => {});
   await db.user.delete({ where: { id: adminUser.id } }).catch(() => {});
   await db.user.delete({ where: { id: customerUser.id } }).catch(() => {});
+  await db.user.delete({ where: { id: staffUser.id } }).catch(() => {});
   await db.$disconnect();
 });
 
-describe("requireAdmin gating", () => {
+describe("requireStaff gating", () => {
   it("redirects a signed-out caller to /login", async () => {
     actAs(null);
     await expect(assignBarcode({ variantId: blackVariantId, barcode: CODE_A })).rejects.toMatchObject({
@@ -113,7 +122,7 @@ describe("requireAdmin gating", () => {
     });
   });
 
-  it("redirects a non-admin away from all three actions", async () => {
+  it("redirects a customer away from all three actions", async () => {
     actAs(customerUser);
     await expect(assignBarcode({ variantId: blackVariantId, barcode: CODE_A })).rejects.toMatchObject({ url: "/" });
     await expect(clearBarcode({ variantId: blackVariantId })).rejects.toMatchObject({ url: "/" });
@@ -180,8 +189,8 @@ describe("assignBarcode", () => {
 });
 
 describe("lookupBarcode", () => {
-  it("resolves a code to its variant with live price and stock", async () => {
-    actAs(adminUser);
+  it("resolves a code to its variant with live price and stock (staff can look up too)", async () => {
+    actAs(staffUser);
     const result = await lookupBarcode({ barcode: CODE_A });
     expect(result).toMatchObject({
       success: true,

@@ -1,7 +1,12 @@
 import { z } from "zod";
 
-export const storeSettingsUpdateSchema = z.object({
-  salesPageVisible: z.boolean(),
-});
+// Partial: each settings control saves only its own field.
+export const storeSettingsUpdateSchema = z
+  .object({
+    salesPageVisible: z.boolean(),
+    posMaxStaffDiscountPercent: z.number().int().min(0).max(100),
+  })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, { message: "Nothing to update." });
 
 export type StoreSettingsUpdateInput = z.infer<typeof storeSettingsUpdateSchema>;

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import type { Prisma } from "@prisma/client";
 
 import { db } from "@/server/db";
-import { requireAdmin } from "@/server/auth";
+import { requireStaff } from "@/server/auth";
+import { getPosMaxDiscountPercent } from "@/server/settings";
 import { logAudit } from "@/server/audit";
 import { inStoreSaleSchema, type InStoreSaleInput } from "@/lib/validators/pos";
 import { calculateSubtotalCents, effectivePriceCents } from "@/lib/cart-totals";
@@ -13,7 +14,12 @@ import { calculateChangeCents, calculatePosTotals } from "@/lib/pos";
 
 // Error codes, translated on the sale screen (messages/*.json → Pos), for
 // the same reason as the barcode actions: the counter runs in Arabic too.
-export type InStoreSaleErrorCode = "invalid" | "notFound" | "outOfStock" | "cashTooLow";
+export type InStoreSaleErrorCode =
+  | "invalid"
+  | "notFound"
+  | "outOfStock"
+  | "cashTooLow"
+  | "discountTooHigh";
 
 export type InStoreSaleResult =
   | { success: true; orderId: string; totalCents: number; changeCents: number | null }
@@ -21,6 +27,8 @@ export type InStoreSaleResult =
       success: false;
       code: InStoreSaleErrorCode;
       item?: { title: string; size: string; color: string; available: number };
+      /** With discountTooHigh: the most this staff member may give. */
+      maxDiscountPercent?: number;
     };
 
 class InStoreSaleError extends Error {
@@ -46,11 +54,17 @@ class InStoreSaleError extends Error {
  * archived on the website.
  */
 export async function createInStoreSale(input: InStoreSaleInput): Promise<InStoreSaleResult> {
-  const admin = await requireAdmin();
+  const seller = await requireStaff();
 
   const parsed = inStoreSaleSchema.safeParse(input);
   if (!parsed.success) return { success: false, code: "invalid" };
   const data = parsed.data;
+
+  // Staff can only discount up to the admin-set limit; admins aren't limited.
+  const maxDiscountPercent = await getPosMaxDiscountPercent(seller);
+  if (data.discountPercent > maxDiscountPercent) {
+    return { success: false, code: "discountTooHigh", maxDiscountPercent };
+  }
 
   // The same variant scanned twice arrives as two lines; one decrement each.
   const quantities = new Map<string, number>();
@@ -153,17 +167,24 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
           localeSnapshot: data.locale ?? null,
           // Rung up by an admin at the counter: nothing "new" to review.
           viewedByAdminAt: now,
+          soldByUserId: seller.id,
           items: { createMany: { data: items } },
         },
       });
 
       await logAudit(
         {
-          actorUserId: admin.id,
+          actorUserId: seller.id,
           action: "order.in_store_sale",
           targetType: "Order",
           targetId: order.id,
-          metadata: { totalCents, paymentMethod: data.paymentMethod, lines: items.length },
+          metadata: {
+            totalCents,
+            paymentMethod: data.paymentMethod,
+            lines: items.length,
+            discountPercent: data.discountPercent,
+            discountCents,
+          },
         },
         tx
       );

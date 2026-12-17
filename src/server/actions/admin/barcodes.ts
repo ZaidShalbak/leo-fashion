@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/server/db";
-import { requireAdmin } from "@/server/auth";
+import { requireStaff } from "@/server/auth";
 import { logAudit } from "@/server/audit";
 import { hasArabicLetters } from "@/lib/barcode";
 import {
@@ -57,7 +57,7 @@ function invalidCode(raw: unknown): BarcodeErrorCode {
  * item it's on instead of silently moving it.
  */
 export async function assignBarcode(input: AssignBarcodeInput): Promise<BarcodeActionResult> {
-  const admin = await requireAdmin();
+  const admin = await requireStaff();
 
   const parsed = assignBarcodeSchema.safeParse(input);
   if (!parsed.success) {
@@ -106,7 +106,7 @@ export async function assignBarcode(input: AssignBarcodeInput): Promise<BarcodeA
 
 /** Removes a variant's barcode (e.g. it was linked to the wrong size). */
 export async function clearBarcode(input: ClearBarcodeInput): Promise<BarcodeActionResult> {
-  const admin = await requireAdmin();
+  const admin = await requireStaff();
 
   const parsed = clearBarcodeSchema.safeParse(input);
   if (!parsed.success) return { success: false, code: "notFound" };
@@ -136,7 +136,7 @@ export async function clearBarcode(input: ClearBarcodeInput): Promise<BarcodeAct
  * and phone stock checks will use.
  */
 export async function lookupBarcode(input: LookupBarcodeInput): Promise<LookupBarcodeResult> {
-  await requireAdmin();
+  await requireStaff();
 
   const parsed = lookupBarcodeSchema.safeParse(input);
   if (!parsed.success) {
