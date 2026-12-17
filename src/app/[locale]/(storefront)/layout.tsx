@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { User } from "@prisma/client";
 
 import { db } from "@/server/db";
-import { getCurrentUser } from "@/server/auth";
+import { getCurrentUser, isStaffOrAdmin } from "@/server/auth";
 import { getStoreSettings } from "@/server/settings";
 import { getBrandsWithActiveCountCached, getCollectionsWithLeadImageCached } from "@/server/queries";
 import { Link } from "@/i18n/navigation";
@@ -89,7 +89,7 @@ export default async function StorefrontLayout({
       // (src/components/admin/AdminOrdersNavBadge.tsx), same underlying
       // count, just surfaced here too. Only ever queried for an actual
       // admin, never for a plain signed-in customer.
-      user?.role === "admin" ? db.order.count({ where: { viewedByAdminAt: null } }) : Promise.resolve(0),
+      isStaffOrAdmin(user) ? db.order.count({ where: { viewedByAdminAt: null } }) : Promise.resolve(0),
       user ? getWishlistItemCount(user.id) : Promise.resolve(0),
       // Deliberately not cached (unlike everything else in this
       // Promise.all) — see src/server/settings.ts. Gates the "Sale" nav
@@ -152,7 +152,7 @@ export default async function StorefrontLayout({
               <MobileNav
                 collections={collections}
                 isSignedIn={Boolean(user)}
-                isAdmin={user?.role === "admin"}
+                isAdmin={isStaffOrAdmin(user)}
                 newOrderCount={newOrderCount}
                 salesPageVisible={storeSettings.salesPageVisible}
               />
@@ -183,7 +183,7 @@ export default async function StorefrontLayout({
               {user && <WishlistIconLink itemCount={wishlistItemCount} />}
               <CartIconLink itemCount={cartItemCount} />
               {user ? (
-                <UserMenu isAdmin={user.role === "admin"} newOrderCount={newOrderCount} />
+                <UserMenu isAdmin={isStaffOrAdmin(user)} newOrderCount={newOrderCount} />
               ) : (
                 <Link
                   href="/login"

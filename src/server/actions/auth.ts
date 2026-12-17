@@ -236,6 +236,11 @@ export async function signIn(
   if (appUser) {
     await mergeGuestCartIntoUser(appUser.id);
   }
+  // Shop staff sign in at the counter: send them straight to the sale
+  // screen unless they were heading somewhere specific.
+  if (appUser?.role === "staff" && redirectTo === "/") {
+    return redirect({ href: "/pos", locale });
+  }
   return redirect({ href: redirectTo, locale });
 }
 

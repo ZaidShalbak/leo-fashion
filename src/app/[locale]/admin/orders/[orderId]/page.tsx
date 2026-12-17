@@ -26,7 +26,11 @@ export default async function AdminOrderDetailPage({
 
   const order = await db.order.findUnique({
     where: { id: orderId },
-    include: { items: true, user: { select: { email: true, name: true } } },
+    include: {
+      items: true,
+      user: { select: { email: true, name: true } },
+      soldBy: { select: { email: true, name: true } },
+    },
   });
 
   if (!order) notFound();
@@ -43,7 +47,9 @@ export default async function AdminOrderDetailPage({
       <p className="text-muted-foreground mb-6 text-sm">
         {order.channel === "in_store" ? (
           <>
-            {t("inStoreLine")}{" "}
+            {order.soldBy
+              ? t("inStoreLineBy", { name: order.soldBy.name || order.soldBy.email })
+              : t("inStoreLine")}{" "}
             <Link
               href={`/pos/receipt/${order.id}`}
               className="text-foreground underline underline-offset-2"

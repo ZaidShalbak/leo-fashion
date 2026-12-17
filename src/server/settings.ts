@@ -1,15 +1,19 @@
 import "server-only";
 
+import type { User } from "@prisma/client";
+
 import { db } from "@/server/db";
 
 export const STORE_SETTINGS_ID = "singleton";
 
 export type StoreSettings = {
   salesPageVisible: boolean;
+  posMaxStaffDiscountPercent: number;
 };
 
 const DEFAULT_SETTINGS: StoreSettings = {
   salesPageVisible: true,
+  posMaxStaffDiscountPercent: 20,
 };
 
 /**
@@ -26,5 +30,16 @@ const DEFAULT_SETTINGS: StoreSettings = {
  */
 export async function getStoreSettings(): Promise<StoreSettings> {
   const row = await db.storeSettings.findUnique({ where: { id: STORE_SETTINGS_ID } });
-  return row ? { salesPageVisible: row.salesPageVisible } : DEFAULT_SETTINGS;
+  return row
+    ? {
+        salesPageVisible: row.salesPageVisible,
+        posMaxStaffDiscountPercent: row.posMaxStaffDiscountPercent,
+      }
+    : DEFAULT_SETTINGS;
+}
+
+/** The highest discount % this user may give at the counter: 100 for admins. */
+export async function getPosMaxDiscountPercent(user: Pick<User, "role">): Promise<number> {
+  if (user.role === "admin") return 100;
+  return (await getStoreSettings()).posMaxStaffDiscountPercent;
 }

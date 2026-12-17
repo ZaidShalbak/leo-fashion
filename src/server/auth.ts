@@ -114,3 +114,22 @@ export async function requireAdmin(): Promise<User> {
   }
   return user;
 }
+
+/** True for the roles that can open the admin dashboard and the sale screen. */
+export function isStaffOrAdmin(user: Pick<User, "role"> | null | undefined): boolean {
+  return user?.role === "admin" || user?.role === "staff";
+}
+
+/**
+ * Requires a signed-in staff member *or* admin, redirecting otherwise.
+ * Use only for what shop staff may do: the sale screen, barcodes,
+ * inventory and orders. Everything else (catalog, prices, promotions,
+ * settings, analytics, staff management) keeps using requireAdmin().
+ */
+export async function requireStaff(): Promise<User> {
+  const user = await requireUser();
+  if (!isStaffOrAdmin(user)) {
+    redirect("/");
+  }
+  return user;
+}

@@ -919,3 +919,35 @@ sale"), so the shop and online orders share one stock count. Decisions worth kno
   discount, cash change, complete sale, receipt, admin list/detail. Worth a real click-through with a
   scanner and the shop's printer.
 - **`prisma migrate deploy` must run against production before this branch merges to `main`.**
+
+Current phase: **In-store selling, phase 3 of 5: staff role — complete.** Shop employees get their own
+accounts with limited access. Decisions worth knowing about:
+
+- **`UserRole` gained `staff`** (migration `20261217180000_add_staff_role`, additive, together with
+  `Order.soldByUserId` and `StoreSettings.posMaxStaffDiscountPercent`). `requireStaff()` (admin *or*
+  staff) sits next to `requireAdmin()` in `src/server/auth.ts`; `isStaffOrAdmin()` is the matching
+  check for UI.
+- **What staff can do is decided per action, not per menu**: `createInStoreSale`, the barcode actions,
+  `adjustInventory`, `updateOrderStatus` and `markOrderViewed` use `requireStaff()`; every other admin
+  action keeps `requireAdmin()`. Staff were explicitly allowed barcode linking, stock adjustments, and
+  processing online orders, and see all in-store sales, not only their own.
+- **Pages: the admin-only ones live in the `src/app/[locale]/admin/(owner)` route group**, whose layout
+  calls `requireAdmin()` (URLs unchanged). The parent admin layout now calls `requireStaff()` and hides
+  nav items not marked `staff: true`. **A new admin page belongs in `(owner)` unless staff are meant to
+  see it.** `/admin` sends staff to Orders; signing in as staff with no `next` lands on `/pos`.
+- **Staff discount limit**: `StoreSettings.posMaxStaffDiscountPercent` (default 20), set on
+  `/admin/staff`, read through `getPosMaxDiscountPercent()` (admins: 100). Enforced in
+  `createInStoreSale` (`discountTooHigh`); the sale screen also caps its buttons/input to it.
+  `updateStoreSettings` now takes a partial object, so each settings control saves only its own field.
+- **Each sale records who rang it up** (`Order.soldByUserId`, `ON DELETE SET NULL`) and its discount
+  (`discountPercentSnapshot`/`discountCents`, plus both in the audit log entry). Shown on the admin
+  order page ("sold by") and the receipt ("Served by").
+- **`/admin/staff` (admin-only)**: add a staff member (creates a confirmed Supabase sign-in like sign-up
+  does; an email that already has a customer account is promoted instead and keeps its password),
+  remove access (back to `customer`; past sales stay linked), and the discount limit.
+- Fixed a flaky test on the way: `order.guest-checkout.test.ts` compared the global `Address` count,
+  which races with `order.test.ts` running in parallel; it now counts only its own address.
+- Verified in a local browser with sign-in temporarily stubbed (reverted): staff nav, admin-only pages
+  redirecting staff, the discount cap on the sale screen, a staff sale showing "Served by" on the
+  receipt, and the `/admin/staff` page.
+- **`prisma migrate deploy` must run against production before this branch merges to `main`.**

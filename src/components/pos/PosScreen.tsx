@@ -99,11 +99,14 @@ export function PosScreen({
   staffName,
   locale,
   title,
+  maxDiscountPercent,
 }: {
   products: PosProduct[];
   staffName: string;
   locale: "en" | "ar";
   title: string;
+  /** 100 for admins; the admin-set limit for staff (also enforced server-side). */
+  maxDiscountPercent: number;
 }) {
   const t = useTranslations("Pos");
   const tBarcode = useTranslations("AdminBarcodes");
@@ -311,6 +314,12 @@ export function PosScreen({
         case "notFound":
           setNotice({ tone: "error", text: t("errorNotFound") });
           break;
+        case "discountTooHigh":
+          setNotice({
+            tone: "error",
+            text: t("errorDiscountTooHigh", { percent: result.maxDiscountPercent ?? 0 }),
+          });
+          break;
         default:
           setNotice({ tone: "error", text: t("errorGeneric") });
       }
@@ -503,7 +512,7 @@ export function PosScreen({
             <div className="space-y-1">
               <p className="text-sm font-medium">{t("discount")}</p>
               <div className="flex flex-wrap items-center gap-2">
-                {DISCOUNT_PRESETS.map((pct) => (
+                {DISCOUNT_PRESETS.filter((pct) => pct <= maxDiscountPercent).map((pct) => (
                   <Button
                     key={pct}
                     type="button"
@@ -526,12 +535,20 @@ export function PosScreen({
                   value={customDiscount}
                   onChange={(e) => {
                     const value = normalizeBarcode(e.target.value).replace(/\D/g, "").slice(0, 3);
-                    setCustomDiscount(value);
-                    setDiscountPercent(value === "" ? 0 : Math.min(100, Number(value)));
+                    // Typing above the limit snaps to the limit, so what's
+                    // shown is what will be applied.
+                    const percent = value === "" ? 0 : Math.min(maxDiscountPercent, Number(value));
+                    setCustomDiscount(value === "" ? "" : String(percent));
+                    setDiscountPercent(percent);
                   }}
                   className="h-9 w-16"
                 />
               </div>
+              {maxDiscountPercent < 100 && (
+                <p className="text-muted-foreground text-xs">
+                  {t("discountLimit", { percent: maxDiscountPercent })}
+                </p>
+              )}
             </div>
 
             {/* Totals */}

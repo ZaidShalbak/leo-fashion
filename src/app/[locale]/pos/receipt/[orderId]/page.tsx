@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { db } from "@/server/db";
-import { requireAdmin } from "@/server/auth";
+import { requireStaff } from "@/server/auth";
 import { calculateChangeCents } from "@/lib/pos";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { ReceiptActions } from "@/components/pos/ReceiptActions";
@@ -23,12 +23,13 @@ export default async function ReceiptPage({
   params,
   searchParams,
 }: PageProps<"/[locale]/pos/receipt/[orderId]">) {
-  await requireAdmin();
+  await requireStaff();
   const { locale, orderId } = await params;
   const { print } = await searchParams;
   const t = await getTranslations("PosReceipt");
 
-  const order = await db.order.findUnique({ where: { id: orderId }, include: { items: true } });
+  const order = await db.order.findUnique({ where: { id: orderId }, include: { items: true, soldBy: { select: { name: true } } },
+  });
   if (!order || order.channel !== "in_store") notFound();
 
   const totalCents = order.subtotalCents - order.discountCents;
@@ -52,6 +53,7 @@ export default async function ReceiptPage({
           <p>{t("title")}</p>
           <p>{t("number", { number: order.id.slice(-8).toUpperCase() })}</p>
           <p>{dateTime}</p>
+          {order.soldBy?.name && <p>{t("servedBy", { name: order.soldBy.name })}</p>}
           {order.shippingName && <p>{t("customer", { name: order.shippingName })}</p>}
           {order.shippingPhone && <p dir="ltr">{order.shippingPhone}</p>}
         </header>

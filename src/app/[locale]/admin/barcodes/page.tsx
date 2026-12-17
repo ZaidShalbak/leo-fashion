@@ -5,7 +5,7 @@ import { ImageIcon } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 
 import { db } from "@/server/db";
-import { requireAdmin } from "@/server/auth";
+import { requireStaff } from "@/server/auth";
 import {
   Table,
   TableBody,
@@ -34,7 +34,7 @@ function firstParam(value: string | string[] | undefined): string {
 export default async function AdminBarcodesPage({
   searchParams,
 }: PageProps<"/[locale]/admin/barcodes">) {
-  await requireAdmin();
+  await requireStaff();
   const t = await getTranslations("AdminBarcodes");
 
   const params = await searchParams;

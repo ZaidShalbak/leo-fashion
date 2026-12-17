@@ -156,7 +156,6 @@ describe("placeOrder — guest checkout", () => {
   it("places an order with no account when a valid email is given, and never saves an address book entry", async () => {
     mockGetCurrentUser.mockResolvedValue(null);
     await createGuestCartWithItem();
-    const addressCountBefore = await db.address.count();
 
     const result = await placeOrder({
       address: { newAddress: validNewAddress },
@@ -179,8 +178,13 @@ describe("placeOrder — guest checkout", () => {
     expect(order!.shippingName).toBe(validNewAddress.fullName);
     expect(order!.items).toHaveLength(1);
 
-    const addressCountAfter = await db.address.count();
-    expect(addressCountAfter).toBe(addressCountBefore);
+    // Scoped to this test's own address: a global count races with
+    // order.test.ts, which saves address-book entries in parallel.
+    expect(
+      await db.address.count({
+        where: { fullName: validNewAddress.fullName, line1: validNewAddress.line1 },
+      })
+    ).toBe(0);
 
     const variant = await db.productVariant.findUnique({ where: { id: variantId } });
     expect(variant!.inventoryQuantity).toBe(4); // 5 - 1
