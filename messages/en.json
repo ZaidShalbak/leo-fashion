@@ -889,14 +889,14 @@
   "AdminAnalytics": {
     "metaTitle": "Analytics — Admin",
     "heading": "Analytics",
-    "subheading": "Sales, orders, and profit across the store. Cancelled orders are excluded from every figure except the status breakdown.",
+    "subheading": "Sales, orders, and profit across the store, net of returns. Cancelled orders are excluded from every figure except the status breakdown.",
     "statRevenue": "Revenue",
     "statOrders": "Orders",
     "statAov": "Average order value",
     "statProfit": "Profit",
     "statProfitCaveat": "Based on {withCost} of {total} items with a recorded cost — likely understated.",
     "revenueTrendHeading": "Revenue & profit, last 30 days",
-    "revenueTrendSubheading": "Daily merchandise revenue and profit (delivery fees excluded).",
+    "revenueTrendSubheading": "Daily merchandise revenue and profit (delivery fees excluded). Refunds count on the day of the return.",
     "orderStatusHeading": "Orders by status",
     "deliveryZoneHeading": "Revenue by delivery zone",
     "topProductsHeading": "Top products by revenue",
@@ -906,7 +906,8 @@
     "columnTotalDiscount": "Total discount given",
     "noDeliveryZone": "No delivery zone",
     "emptyState": "Not enough data yet.",
-    "inStoreZone": "In-store sales"
+    "inStoreZone": "In-store sales",
+    "statRevenueRefunds": "After <ltr>{amount}</ltr> in refunds."
   },
   "AdminProducts": {
     "metaTitleList": "Products — Admin",

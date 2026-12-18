@@ -90,6 +90,14 @@ export default async function AdminAnalyticsPage() {
           <CardHeader className="pb-2">
             <CardDescription>{t("statRevenue")}</CardDescription>
             <CardTitle className="text-2xl">{formatPriceCents(profit.revenueCents)}</CardTitle>
+            {profit.refundCents > 0 && (
+              <p className="text-muted-foreground text-xs">
+                {t.rich("statRevenueRefunds", {
+                  amount: formatPriceCents(profit.refundCents),
+                  ltr: (chunks) => <span dir="ltr">{chunks}</span>,
+                })}
+              </p>
+            )}
           </CardHeader>
         </Card>
         <Card>

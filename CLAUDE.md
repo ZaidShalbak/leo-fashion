@@ -983,7 +983,11 @@ worth knowing about:
   expected cash (opening + cash sales − cash refunds) frozen at closing. Staff open/close today's
   till once; admins can handle any day and close again to correct a count. The report warns when
   sales or refunds were recorded after closing.
-- **Analytics doesn't subtract returns yet**; revenue there is gross of refunds.
+- **Analytics subtracts returns** (added after phase 4): revenue loses each refund on the day of
+  the return (same dating as the day report), profit gets back the cost of restocked units only
+  (a damaged unit stays a loss), top products lose returned units at list price, and zones lose
+  refunds in the original order's zone. The math is pure and unit-tested in `src/lib/analytics.ts`;
+  `src/server/analytics.ts` only reads orders and returns. Discount-code usage is unchanged.
 - Verified in a local browser with sign-in temporarily stubbed (reverted): sale → receipt with
   barcode → return by receipt number (one item damaged) → updated receipt → day report with till
   open/close, and the staff view of the report. The receipt barcode hasn't been read by a real
