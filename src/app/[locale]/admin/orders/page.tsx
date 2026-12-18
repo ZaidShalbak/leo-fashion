@@ -17,6 +17,7 @@ import { OrderStatusBadge } from "@/components/storefront/OrderStatusBadge";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { OrderStatusFilter } from "@/components/admin/OrderStatusFilter";
 import { calculateTotalCents } from "@/lib/cart-totals";
+import { SHOP_TIME_ZONE } from "@/lib/businessDay";
 
 export async function generateMetadata({
   params,
@@ -55,16 +56,31 @@ export default async function AdminOrdersPage({
     orderBy: { createdAt: "desc" },
     include: { user: { select: { email: true, name: true } }, items: true },
   });
+  const intlLocale = locale === "ar" ? "ar-PS-u-nu-latn" : "en-GB";
+  const formatDate = (date: Date) =>
+    new Intl.DateTimeFormat(intlLocale, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+      timeZone: SHOP_TIME_ZONE,
+    }).format(date);
+  const customerOf = (order: (typeof orders)[number]) =>
+    order.user?.name ??
+    order.user?.email ??
+    (order.shippingName || (order.channel === "in_store" ? t("walkInCustomer") : "—"));
+  const totalOf = (order: (typeof orders)[number]) =>
+    calculateTotalCents(order.subtotalCents, order.discountCents, order.deliveryFeeCents ?? 0);
+
   // shippingPhone (not the user account's own phone — there isn't one) is
   // what the customer actually gave for this specific order, so it's read
   // straight off each order row below rather than joined from User.
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">{t("heading")}</h1>
-        <div className="flex items-center gap-2">
-          <nav className="flex gap-1 text-sm" aria-label={t("channelFilter")}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">{t("heading")}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <nav className="bg-muted flex gap-1 rounded-lg p-1 text-sm" aria-label={t("channelFilter")}>
             {([undefined, "online", "in_store"] as const).map((value) => (
               <Link
                 key={value ?? "all"}
@@ -75,7 +91,12 @@ export default async function AdminOrdersPage({
                     ...(value ? { channel: value } : {}),
                   },
                 }}
-                className={`rounded-md border px-2.5 py-1 ${channel === value ? "bg-foreground text-background" : ""}`}
+                aria-current={channel === value ? "page" : undefined}
+                className={`flex min-h-9 items-center rounded-md px-3 font-semibold transition ${
+                  channel === value
+                    ? "text-foreground bg-white shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
               >
                 {value === "online"
                   ? t("channelOnline")
@@ -89,7 +110,47 @@ export default async function AdminOrdersPage({
         </div>
       </div>
 
-      <Table>
+      {/* Phones: one card per order instead of a table that overflows. */}
+      <ul className="space-y-3 sm:hidden">
+        {orders.map((order) => (
+          <li key={order.id}>
+            <Link
+              href={`/admin/orders/${order.id}`}
+              className={`border-border block rounded-xl border p-4 ${
+                order.viewedByAdminAt === null ? "border-blue-200 bg-blue-50/60" : "bg-white"
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{customerOf(order)}</p>
+                  <p className="text-muted-foreground text-sm">
+                    <span dir="ltr">#{order.id.slice(-8).toUpperCase()}</span>
+                    {" · "}
+                    {formatDate(order.createdAt)}
+                  </p>
+                </div>
+                <OrderStatusBadge status={order.status} labels={statusLabels} />
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="text-muted-foreground text-sm">
+                  {order.channel === "in_store"
+                    ? `${t("inStoreBadge")}${
+                        order.paymentMethod
+                          ? ` · ${order.paymentMethod === "card" ? t("paymentCard") : t("paymentCash")}`
+                          : ""
+                      }`
+                    : t("itemCount", { count: order.items.length })}
+                </span>
+                <span className="text-lg font-bold" dir="ltr">
+                  {formatPriceCents(totalOf(order))}
+                </span>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <Table className="hidden sm:table">
         <TableHeader>
           <TableRow>
             <TableHead>{t("columnOrder")}</TableHead>
@@ -102,9 +163,16 @@ export default async function AdminOrdersPage({
         </TableHeader>
         <TableBody>
           {orders.map((order) => (
-            <TableRow key={order.id}>
+            <TableRow
+              key={order.id}
+              className={order.viewedByAdminAt === null ? "bg-blue-50/60" : undefined}
+            >
               <TableCell>
-                <Link href={`/admin/orders/${order.id}`} className="hover:underline">
+                <Link
+                  href={`/admin/orders/${order.id}`}
+                  dir="ltr"
+                  className="text-primary font-semibold hover:underline"
+                >
                   #{order.id.slice(-8).toUpperCase()}
                 </Link>
                 {order.channel === "in_store" && (
@@ -122,10 +190,7 @@ export default async function AdminOrdersPage({
               </TableCell>
               <TableCell>
                 <span className="block">
-                  {order.user?.name ??
-                    order.user?.email ??
-                    (order.shippingName ||
-                      (order.channel === "in_store" ? t("walkInCustomer") : "—"))}
+                  {customerOf(order)}
                 </span>
                 {order.shippingPhone && (
                   // dir="ltr" here is a block-level element, so it also
@@ -143,21 +208,11 @@ export default async function AdminOrdersPage({
                 )}
               </TableCell>
               <TableCell>
-                {order.createdAt.toLocaleDateString(undefined, {
-                  year: "numeric",
-                  month: "short",
-                  day: "numeric",
-                })}
+{formatDate(order.createdAt)}
               </TableCell>
               <TableCell>{order.items.length}</TableCell>
               <TableCell>
-                {formatPriceCents(
-                  calculateTotalCents(
-                    order.subtotalCents,
-                    order.discountCents,
-                    order.deliveryFeeCents ?? 0
-                  )
-                )}
+                <span dir="ltr">{formatPriceCents(totalOf(order))}</span>
               </TableCell>
               <TableCell>
                 <OrderStatusBadge status={order.status} labels={statusLabels} />

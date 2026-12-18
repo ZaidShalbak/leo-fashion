@@ -471,7 +471,13 @@
     "navPos": "In-store sale",
     "navStaff": "Staff",
     "navDayReport": "Day report",
-    "navScan": "Camera scan"
+    "navScan": "Camera scan",
+    "navToday": "Today",
+    "navGroupSelling": "Selling",
+    "navGroupProducts": "Products",
+    "navGroupStore": "Store",
+    "navGroupManagement": "Management",
+    "adminTag": "Admin"
   },
   "AdminBrands": {
     "metaTitle": "Brands — Admin",
@@ -723,7 +729,8 @@
     "returnBy": "by {name}",
     "returnDamaged": "damaged, not restocked",
     "refundCash": "Refunded in cash",
-    "refundCard": "Refunded to card"
+    "refundCard": "Refunded to card",
+    "itemCount": "{count, plural, one {1 item} other {# items}}"
   },
   "AdminDiscountCodes": {
     "metaTitle": "Discount codes — Admin",
@@ -951,7 +958,6 @@
     "saved": "Saved.",
     "adjustLink": "adjust",
     "save": "Save",
-    "newSkuPlaceholder": "New SKU",
     "colorTaggingNote": "Tag each photo with a color so shoppers see the right picture when they pick a color on the product page. Untagged photos show for every color.",
     "colorForPhotoOf": "Color for this photo of {name}",
     "productFallback": "product",
@@ -990,7 +996,17 @@
     "deleteConfirmTitle": "{count, plural, one {Delete 1 product?} other {Delete # products?}}",
     "deleteFailedError": "{failed} of {total} product(s) couldn't be deleted — likely still in a cart.",
     "tableView": "Table view",
-    "gridView": "Grid view"
+    "gridView": "Grid view",
+    "skuAutoHint": "SKUs are created automatically from the brand, size and colour (for example LEE-4821-32-NAVY).",
+    "skuManualHint": "Type your own SKUs below. Any left empty are created automatically.",
+    "skuSetManually": "Set SKUs myself",
+    "skuUseAuto": "Create them automatically",
+    "skuAutoPlaceholder": "Automatic",
+    "edit": "Edit",
+    "viewInStore": "View in store",
+    "copyAsNew": "Copy as new product",
+    "deleteForever": "Delete forever",
+    "moreActions": "More actions for {title}"
   },
   "PosReturns": {
     "heading": "Returns",
@@ -1136,5 +1152,34 @@
     "apply": "Update stock",
     "applied": "{count, plural, =0 {Stock already matched the count. Nothing changed.} one {Stock updated for # item.} other {Stock updated for # items.}}",
     "errorApply": "The stock couldn't be updated. Your count is still saved; please try again."
+  },
+  "AdminHome": {
+    "metaTitle": "Today",
+    "greeting": "Good day",
+    "greetingName": "Hello, {name}",
+    "tillNotOpened": "Till not opened yet",
+    "tillOpen": "Till is open",
+    "tillClosed": "Till closed for today",
+    "newSale": "New sale",
+    "newProduct": "New product",
+    "cameraScan": "Camera scan",
+    "statWaiting": "Online orders waiting",
+    "statWaitingNote": "Pending, not started yet",
+    "statShopSales": "Shop sales today",
+    "statShopSalesNote": "{count, plural, =0 {No sales yet} one {# sale} other {# sales}}",
+    "statTill": "Cash in the till",
+    "statTillNotOpenedNote": "Open the till on the day report",
+    "statTillOpenNote": "Expected now: opening cash + cash sales − cash refunds",
+    "statTillClosedNote": "Counted at closing",
+    "statLowStock": "Running low",
+    "statLowStockNote": "Sizes/colours with {threshold} or fewer left",
+    "attentionHeading": "Online orders to handle",
+    "attentionEmpty": "Nothing waiting. All online orders are on their way.",
+    "allOrders": "All orders",
+    "lowStockHeading": "Low stock",
+    "lowStockEmpty": "Nothing is running low.",
+    "openInventory": "Inventory",
+    "soldOut": "Sold out",
+    "onlyLeft": "{count, plural, one {Only 1 left} other {Only # left}}"
   }
 }

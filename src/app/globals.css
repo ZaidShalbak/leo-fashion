@@ -103,6 +103,59 @@ html[dir="rtl"] {
   font-family: var(--font-tajawal), sans-serif;
 }
 
+/* Admin dashboard (src/app/[locale]/admin/layout.tsx). Easier to read than
+   the storefront's palette: darker secondary text, one blue accent for main
+   buttons and the current menu item, and text one step larger. Scoped to
+   the admin wrapper, so the storefront and the sale screen are untouched.
+   Tailwind's text-xs/sm/base utilities read these variables, so every
+   admin page picks the larger sizes up without per-page changes. */
+.admin-theme {
+  --foreground: oklch(0.21 0.01 265);
+  --card-foreground: oklch(0.21 0.01 265);
+  --popover-foreground: oklch(0.21 0.01 265);
+  --muted: oklch(0.967 0.003 265);
+  --muted-foreground: oklch(0.44 0.02 265);
+  --primary: oklch(0.42 0.18 265);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.955 0.01 265);
+  --secondary-foreground: oklch(0.25 0.03 265);
+  --accent: oklch(0.955 0.02 265);
+  --accent-foreground: oklch(0.3 0.12 265);
+  --border: oklch(0.91 0.005 265);
+  --input: oklch(0.86 0.008 265);
+  --ring: oklch(0.42 0.18 265);
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  color: var(--foreground);
+}
+
+/* Page titles: one consistent, clearly larger size on every admin page. */
+.admin-theme main h1 {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+}
+
+/* Bigger tap targets in admin: buttons and fields at least 40px tall. */
+.admin-theme [data-slot="button"],
+.admin-theme [data-slot="input"],
+.admin-theme [data-slot="select-trigger"] {
+  min-height: 2.5rem;
+}
+
+/* Table headings: darker, bolder, on a tinted band. */
+.admin-theme [data-slot="table-head"] {
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-weight: 700;
+}
+.admin-theme [data-slot="table-cell"] {
+  padding-block: 0.75rem;
+}
+
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);

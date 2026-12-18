@@ -5,19 +5,14 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ImageIcon } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
+import { ProductStatusBadge } from "@/components/admin/ProductStatusBadge";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { ProductStatusToggle } from "@/components/admin/ProductStatusToggle";
-import { DeleteProductButton } from "@/components/admin/DeleteProductButton";
+import { ProductRowMenu } from "@/components/admin/ProductRowMenu";
 import { AdminProductsBulkBar } from "@/components/admin/AdminProductsBulkBar";
 import { useProductSelection } from "@/hooks/useProductSelection";
 import type { ProductRow } from "@/components/admin/AdminProductsTable";
 
-const STATUS_VARIANT = {
-  draft: "outline",
-  active: "default",
-  archived: "secondary",
-} as const;
 
 /**
  * Card-grid alternative to AdminProductsTable — same data, same
@@ -52,7 +47,7 @@ export function AdminProductsGrid({ products }: { products: ProductRow[] }) {
                   onChange={() => toggleOne(product.id)}
                   aria-label={t("selectProduct", { title: product.title })}
                 />
-                <Badge variant={STATUS_VARIANT[product.status]}>{statusLabel[product.status]}</Badge>
+                <ProductStatusBadge status={product.status} label={statusLabel[product.status]} />
               </div>
               <div className="bg-muted mb-3 flex aspect-square items-center justify-center overflow-hidden rounded-md">
                 {thumbnail ? (
@@ -73,7 +68,7 @@ export function AdminProductsGrid({ products }: { products: ProductRow[] }) {
               >
                 {product.title}
               </Link>
-              <div className="text-muted-foreground mt-1 flex items-center justify-between text-sm">
+              <div className="text-muted-foreground mt-1 flex flex-col gap-0.5 text-sm">
                 <span>{formatPriceCents(product.basePriceCents)}</span>
                 <span>
                   {t("variantStockSummary", { variants: product.variants.length, stock: totalStock })}
@@ -81,7 +76,11 @@ export function AdminProductsGrid({ products }: { products: ProductRow[] }) {
               </div>
               <div className="mt-3 flex items-center justify-between gap-2">
                 <ProductStatusToggle productId={product.id} status={product.status} />
-                <DeleteProductButton productId={product.id} productTitle={product.title} />
+                <ProductRowMenu
+                  productId={product.id}
+                  productTitle={product.title}
+                  productSlug={product.slug}
+                />
               </div>
             </div>
           );

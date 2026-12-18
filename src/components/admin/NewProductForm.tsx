@@ -53,6 +53,8 @@ export function NewProductForm({
   const [brandId, setBrandId] = useState<string>(brands[0]?.id ?? "");
   const [selectedCollections, setSelectedCollections] = useState<Set<string>>(new Set());
   const [variants, setVariants] = useState<VariantRow[]>([emptyVariant()]);
+  // SKUs are created automatically unless the admin opts in to typing them.
+  const [manualSku, setManualSku] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -78,7 +80,7 @@ export function NewProductForm({
     const basePriceCents = Math.round(parseFloat(priceInput || "0") * 100);
 
     const parsedVariants = variants.map((v) => ({
-      sku: v.sku.trim(),
+      sku: manualSku ? v.sku.trim() || undefined : undefined,
       size: v.size.trim(),
       color: v.color.trim(),
       priceOverrideCents: v.priceOverrideCents.trim()
@@ -213,20 +215,38 @@ export function NewProductForm({
           </Button>
         </div>
 
+        <p className="text-muted-foreground text-sm">
+          {manualSku ? t("skuManualHint") : t("skuAutoHint")}{" "}
+          <button
+            type="button"
+            onClick={() => setManualSku((on) => !on)}
+            className="text-primary font-medium underline-offset-4 hover:underline"
+          >
+            {manualSku ? t("skuUseAuto") : t("skuSetManually")}
+          </button>
+        </p>
+
         <div className="space-y-3">
           {variants.map((v) => (
             <div
               key={v.key}
-              className="border-border grid grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_auto] items-end gap-2 rounded-md border p-3"
+              className={`border-border grid grid-cols-2 items-end gap-2 rounded-md border p-3 ${
+                manualSku
+                  ? "sm:grid-cols-[1fr_1fr_1fr_1fr_1fr_1fr_auto]"
+                  : "sm:grid-cols-[1fr_1fr_1fr_1fr_1fr_auto]"
+              }`}
             >
-              <div className="space-y-1">
-                <Label className="text-xs">{t("skuLabel")}</Label>
-                <Input
-                  value={v.sku}
-                  onChange={(e) => updateVariant(v.key, { sku: e.target.value })}
-                  required
-                />
-              </div>
+              {manualSku && (
+                <div className="space-y-1">
+                  <Label className="text-xs">{t("skuLabel")}</Label>
+                  <Input
+                    value={v.sku}
+                    onChange={(e) => updateVariant(v.key, { sku: e.target.value })}
+                    placeholder={t("skuAutoPlaceholder")}
+                    dir="ltr"
+                  />
+                </div>
+              )}
               <div className="space-y-1">
                 <Label className="text-xs">{t("sizeLabel")}</Label>
                 <Input

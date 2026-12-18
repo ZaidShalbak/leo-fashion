@@ -72,7 +72,13 @@ function VariantRow({ variant }: { variant: Variant }) {
   return (
     <TableRow>
       <TableCell>
-        <Input value={sku} onChange={(e) => setSku(e.target.value)} className="h-8" />
+        <Input
+          value={sku}
+          onChange={(e) => setSku(e.target.value)}
+          placeholder={t("skuAutoPlaceholder")}
+          dir="ltr"
+          className="h-8"
+        />
       </TableCell>
       <TableCell>
         <Input value={size} onChange={(e) => setSize(e.target.value)} className="h-8 w-16" />
@@ -165,7 +171,8 @@ function AddVariantRow({ productId }: { productId: string }) {
         <Input
           value={sku}
           onChange={(e) => setSku(e.target.value)}
-          placeholder={t("newSkuPlaceholder")}
+          placeholder={t("skuAutoPlaceholder")}
+          dir="ltr"
           className="h-8"
         />
       </TableCell>
@@ -207,7 +214,7 @@ function AddVariantRow({ productId }: { productId: string }) {
         />
       </TableCell>
       <TableCell>
-        <Button type="button" size="sm" disabled={isPending || !sku || !size || !color} onClick={handleAdd}>
+        <Button type="button" size="sm" disabled={isPending || !size || !color} onClick={handleAdd}>
           {t("addVariant")}
         </Button>
         {error && <p className="text-destructive mt-1 text-xs">{error}</p>}

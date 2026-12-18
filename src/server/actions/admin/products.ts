@@ -8,6 +8,7 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth";
 import { logAudit } from "@/server/audit";
+import { fillMissingSku, fillMissingSkus } from "@/server/sku";
 import {
   productSchema,
   productUpdateSchema,
@@ -37,12 +38,24 @@ export async function createProduct(input: ProductInput) {
 
   let product: { id: string };
   try {
-    product = await db.product.create({
-      data: {
-        ...productFields,
-        collections: { create: collectionIds.map((collectionId) => ({ collectionId })) },
-        variants: { create: variants },
-      },
+    product = await db.$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          ...productFields,
+          collections: { create: collectionIds.map((collectionId) => ({ collectionId })) },
+        },
+        include: { brand: { select: { name: true } } },
+      });
+      // SKUs left blank get an automatic one, which needs the product's id.
+      const withSkus = await fillMissingSkus(tx, {
+        productId: created.id,
+        brandName: created.brand?.name,
+        variants,
+      });
+      await tx.productVariant.createMany({
+        data: withSkus.map((v) => ({ ...v, productId: created.id })),
+      });
+      return created;
     });
   } catch (error) {
     return { success: false, error: friendlyDbError(error) } as const;
@@ -181,8 +194,8 @@ const duplicateProductSchema = z.object({ productId: z.string().cuid() });
  * second copy of something already selling) with fresh stock at 0 (a
  * duplicate isn't the same physical inventory as the original — an admin
  * restocks it deliberately via Inventory once it's ready, same as any new
- * product). Slug and every variant SKU get a timestamp suffix to satisfy
- * their unique constraints without a collision-detection loop.
+ * product). The slug gets a timestamp suffix to stay unique; variants get
+ * fresh automatic SKUs (src/server/sku.ts).
  */
 export async function duplicateProduct(
   input: z.infer<typeof duplicateProductSchema>
@@ -200,38 +213,47 @@ export async function duplicateProduct(
   const suffix = Date.now();
   let newProduct: { id: string; title: string };
   try {
-    newProduct = await db.product.create({
-      data: {
-        title: `${original.title} (Copy)`,
-        titleAr: original.titleAr ? `${original.titleAr} (نسخة)` : null,
-        slug: `${original.slug}-copy-${suffix}`,
-        description: original.description,
-        descriptionAr: original.descriptionAr,
-        basePriceCents: original.basePriceCents,
-        status: "draft",
-        brandId: original.brandId,
-        collections: {
-          create: original.collections.map((c) => ({ collectionId: c.collectionId })),
+    newProduct = await db.$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          title: `${original.title} (Copy)`,
+          titleAr: original.titleAr ? `${original.titleAr} (نسخة)` : null,
+          slug: `${original.slug}-copy-${suffix}`,
+          description: original.description,
+          descriptionAr: original.descriptionAr,
+          basePriceCents: original.basePriceCents,
+          status: "draft",
+          brandId: original.brandId,
+          collections: {
+            create: original.collections.map((c) => ({ collectionId: c.collectionId })),
+          },
+          images: {
+            create: original.images.map((img) => ({
+              url: img.url,
+              altText: img.altText,
+              position: img.position,
+              color: img.color,
+            })),
+          },
         },
-        variants: {
-          create: original.variants.map((v) => ({
-            sku: `${v.sku}-COPY-${suffix}`,
-            size: v.size,
-            color: v.color,
-            priceOverrideCents: v.priceOverrideCents,
-            costCents: v.costCents,
-            inventoryQuantity: 0,
-          })),
-        },
-        images: {
-          create: original.images.map((img) => ({
-            url: img.url,
-            altText: img.altText,
-            position: img.position,
-            color: img.color,
-          })),
-        },
-      },
+        include: { brand: { select: { name: true } } },
+      });
+      // The copy gets its own automatic SKUs (a new product number).
+      const withSkus = await fillMissingSkus(tx, {
+        productId: created.id,
+        brandName: created.brand?.name,
+        variants: original.variants.map((v) => ({
+          size: v.size,
+          color: v.color,
+          priceOverrideCents: v.priceOverrideCents,
+          costCents: v.costCents,
+          inventoryQuantity: 0,
+        })),
+      });
+      await tx.productVariant.createMany({
+        data: withSkus.map((v) => ({ ...v, productId: created.id })),
+      });
+      return created;
     });
   } catch (error) {
     return { success: false, error: friendlyDbError(error) };
@@ -261,9 +283,20 @@ export async function addProductVariant(
   }
   const { productId, ...variantFields } = parsed.data;
 
-  let variant: { id: string };
+  let variant: { id: string; sku: string };
   try {
-    variant = await db.productVariant.create({ data: { productId, ...variantFields } });
+    variant = await db.$transaction(async (tx) => {
+      const product = await tx.product.findUnique({
+        where: { id: productId },
+        select: { brand: { select: { name: true } } },
+      });
+      const withSku = await fillMissingSku(tx, {
+        productId,
+        brandName: product?.brand?.name,
+        variant: variantFields,
+      });
+      return tx.productVariant.create({ data: { productId, ...withSku } });
+    });
   } catch (error) {
     return { success: false, error: friendlyDbError(error) };
   }
@@ -273,7 +306,7 @@ export async function addProductVariant(
     action: "variant.create",
     targetType: "ProductVariant",
     targetId: variant.id,
-    metadata: { productId, sku: variantFields.sku },
+    metadata: { productId, sku: variant.sku },
   });
 
   revalidatePath(`/admin/products/${productId}/edit`);
@@ -296,9 +329,18 @@ export async function updateProductVariant(
 
   let productId: string;
   try {
-    const updated = await db.productVariant.update({
-      where: { id: variantId },
-      data: fields,
+    const updated = await db.$transaction(async (tx) => {
+      const current = await tx.productVariant.findUniqueOrThrow({
+        where: { id: variantId },
+        select: { productId: true, product: { select: { brand: { select: { name: true } } } } },
+      });
+      // A cleared SKU means "make one for me" (from the new size/colour).
+      const withSku = await fillMissingSku(tx, {
+        productId: current.productId,
+        brandName: current.product.brand?.name,
+        variant: fields,
+      });
+      return tx.productVariant.update({ where: { id: variantId }, data: withSku });
     });
     productId = updated.productId;
   } catch (error) {

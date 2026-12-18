@@ -16,7 +16,14 @@ export const productStatusSchema = z.enum(["draft", "active", "archived"]);
 export type ProductStatus = z.infer<typeof productStatusSchema>;
 
 export const productVariantSchema = z.object({
-  sku: z.string().trim().min(1, "SKU is required").max(64),
+  // Optional: left blank, the server creates a readable one automatically
+  // (see src/server/sku.ts). An admin can still type their own.
+  sku: z
+    .string()
+    .trim()
+    .max(64)
+    .optional()
+    .transform((value) => (value ? value : undefined)),
   size: z.string().trim().min(1, "Size is required").max(40),
   color: z.string().trim().min(1, "Color is required").max(40),
   // Overrides the product's basePriceCents when set (e.g. a size upcharge).

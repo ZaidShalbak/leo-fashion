@@ -471,7 +471,13 @@
     "navPos": "بيع في المتجر",
     "navStaff": "الموظفون",
     "navDayReport": "تقرير اليوم",
-    "navScan": "مسح بالكاميرا"
+    "navScan": "مسح بالكاميرا",
+    "navToday": "اليوم",
+    "navGroupSelling": "البيع",
+    "navGroupProducts": "المنتجات",
+    "navGroupStore": "المتجر",
+    "navGroupManagement": "الإدارة",
+    "adminTag": "لوحة التحكم"
   },
   "AdminBrands": {
     "metaTitle": "الماركات — الإدارة",
@@ -723,7 +729,8 @@
     "returnBy": "بواسطة {name}",
     "returnDamaged": "تالف، لم يُرجَع للمخزون",
     "refundCash": "تم الاسترداد نقداً",
-    "refundCard": "تم الاسترداد إلى البطاقة"
+    "refundCard": "تم الاسترداد إلى البطاقة",
+    "itemCount": "{count, plural, one {قطعة واحدة} two {قطعتان} few {# قطع} many {# قطعة} other {# قطعة}}"
   },
   "AdminDiscountCodes": {
     "metaTitle": "أكواد الخصم — الإدارة",
@@ -951,7 +958,6 @@
     "saved": "تم الحفظ.",
     "adjustLink": "تعديل",
     "save": "حفظ",
-    "newSkuPlaceholder": "رمز منتج جديد",
     "colorTaggingNote": "صنّف كل صورة بلون لكي يرى الزوار الصورة الصحيحة عند اختيار لون في صفحة المنتج. الصور غير المصنّفة تظهر لجميع الألوان.",
     "colorForPhotoOf": "لون هذه الصورة لـ {name}",
     "productFallback": "المنتج",
@@ -990,7 +996,17 @@
     "deleteConfirmTitle": "{count, plural, zero {حذف # منتج؟} one {حذف منتج واحد؟} two {حذف منتجين؟} few {حذف # منتجات؟} many {حذف # منتجًا؟} other {حذف # منتج؟}}",
     "deleteFailedError": "تعذّر حذف {failed} من أصل {total} منتج(ات) — على الأرجح لا تزال في سلة تسوق.",
     "tableView": "عرض جدول",
-    "gridView": "عرض شبكي"
+    "gridView": "عرض شبكي",
+    "skuAutoHint": "يتم إنشاء رمز SKU تلقائياً من الماركة والمقاس واللون (مثلاً LEE-4821-32-NAVY).",
+    "skuManualHint": "اكتب رموز SKU بنفسك أدناه. أي رمز تتركه فارغاً يُنشأ تلقائياً.",
+    "skuSetManually": "إدخال الرموز يدوياً",
+    "skuUseAuto": "إنشاؤها تلقائياً",
+    "skuAutoPlaceholder": "تلقائي",
+    "edit": "تعديل",
+    "viewInStore": "عرض في المتجر",
+    "copyAsNew": "نسخ كمنتج جديد",
+    "deleteForever": "حذف نهائي",
+    "moreActions": "إجراءات أخرى لـ {title}"
   },
   "PosReturns": {
     "heading": "المرتجعات",
@@ -1136,5 +1152,34 @@
     "apply": "تحديث المخزون",
     "applied": "{count, plural, =0 {المخزون مطابق للجرد. لم يتغير شيء.} one {تم تحديث مخزون صنف واحد.} two {تم تحديث مخزون صنفين.} few {تم تحديث مخزون # أصناف.} many {تم تحديث مخزون # صنفاً.} other {تم تحديث مخزون # صنف.}}",
     "errorApply": "تعذّر تحديث المخزون. الجرد ما زال محفوظاً، حاول مرة أخرى."
+  },
+  "AdminHome": {
+    "metaTitle": "اليوم",
+    "greeting": "أهلاً",
+    "greetingName": "أهلاً {name}",
+    "tillNotOpened": "الصندوق لم يُفتح بعد",
+    "tillOpen": "الصندوق مفتوح",
+    "tillClosed": "تم إغلاق الصندوق اليوم",
+    "newSale": "بيع جديد",
+    "newProduct": "منتج جديد",
+    "cameraScan": "مسح بالكاميرا",
+    "statWaiting": "طلبات أونلاين بالانتظار",
+    "statWaitingNote": "قيد الانتظار، لم يبدأ تجهيزها",
+    "statShopSales": "مبيعات المحل اليوم",
+    "statShopSalesNote": "{count, plural, =0 {لا مبيعات بعد} one {عملية بيع واحدة} two {عمليتا بيع} few {# عمليات بيع} many {# عملية بيع} other {# عملية بيع}}",
+    "statTill": "النقد في الصندوق",
+    "statTillNotOpenedNote": "افتح الصندوق من تقرير اليوم",
+    "statTillOpenNote": "المتوقع الآن: نقد الافتتاح + المبيعات النقدية − المرتجعات النقدية",
+    "statTillClosedNote": "المبلغ المعدود عند الإغلاق",
+    "statLowStock": "مخزون منخفض",
+    "statLowStockNote": "مقاسات/ألوان بقي منها {threshold} أو أقل",
+    "attentionHeading": "طلبات أونلاين تحتاج متابعة",
+    "attentionEmpty": "لا شيء بالانتظار. كل الطلبات في طريقها.",
+    "allOrders": "كل الطلبات",
+    "lowStockHeading": "مخزون منخفض",
+    "lowStockEmpty": "لا يوجد شيء على وشك النفاد.",
+    "openInventory": "المخزون",
+    "soldOut": "نفد",
+    "onlyLeft": "{count, plural, one {باقي قطعة واحدة} two {باقي قطعتان} few {باقي # قطع} many {باقي # قطعة} other {باقي # قطعة}}"
   }
 }

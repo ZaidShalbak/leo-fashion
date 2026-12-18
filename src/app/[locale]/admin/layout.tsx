@@ -1,30 +1,17 @@
 import type { Metadata } from "next";
-import {
-  BadgePercentIcon,
-  CalendarCheckIcon,
-  ChartColumnIcon,
-  ClipboardListIcon,
-  LayersIcon,
-  PercentIcon,
-  ReceiptIcon,
-  ScanBarcodeIcon,
-  ScanLineIcon,
-  ShirtIcon,
-  StoreIcon,
-  TagIcon,
-  TruckIcon,
-  UsersIcon,
-  ImageIcon as HeroBannerIcon,
-  WarehouseIcon,
-} from "lucide-react";
+import { StoreIcon } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { requireStaff } from "@/server/auth";
 import { db } from "@/server/db";
 import { Link } from "@/i18n/navigation";
 import { SignOutButton } from "@/components/storefront/SignOutButton";
-import { AdminOrdersNavBadge } from "@/components/admin/AdminOrdersNavBadge";
-import { AdminMobileNav } from "@/components/admin/AdminMobileNav";
+import {
+  AdminMobileNav,
+  AdminSidebar,
+  type AdminNavGroup,
+  type AdminNavIcon,
+} from "@/components/admin/AdminNav";
 import { AdminLanguageSwitcher } from "@/components/admin/AdminLanguageSwitcher";
 import { ConfirmDialogProvider } from "@/components/providers/ConfirmDialogProvider";
 
@@ -39,69 +26,77 @@ export async function generateMetadata({
   };
 }
 
-// Nav items grouped by concern (catalog / commerce / content) — a thin
-// rule is rendered between groups in the sidebar instead of reordering
-// the items themselves, since the original order already followed this
-// same grouping.
-const NAV_GROUPS = [
-  {
-    key: "catalog",
-    items: [
-      { href: "/admin/products", labelKey: "navProducts", Icon: ShirtIcon } as const,
-      { href: "/admin/brands", labelKey: "navBrands", Icon: TagIcon } as const,
-      { href: "/admin/collections", labelKey: "navCategories", Icon: LayersIcon } as const,
-      { href: "/admin/inventory", labelKey: "navInventory", Icon: WarehouseIcon, staff: true } as const,
-      { href: "/admin/barcodes", labelKey: "navBarcodes", Icon: ScanBarcodeIcon, staff: true } as const,
-      { href: "/admin/scan", labelKey: "navScan", Icon: ScanLineIcon, staff: true } as const,
-    ],
-  },
-  {
-    key: "commerce",
-    items: [
-      { href: "/pos", labelKey: "navPos", Icon: ReceiptIcon, staff: true } as const,
-      { href: "/admin/orders", labelKey: "navOrders", Icon: ClipboardListIcon, staff: true } as const,
-      { href: "/admin/day-report", labelKey: "navDayReport", Icon: CalendarCheckIcon, staff: true } as const,
-      { href: "/admin/discount-codes", labelKey: "navDiscountCodes", Icon: PercentIcon } as const,
-      { href: "/admin/sales", labelKey: "navSales", Icon: BadgePercentIcon } as const,
-      { href: "/admin/delivery-zones", labelKey: "navDeliveryAreas", Icon: TruckIcon } as const,
-      { href: "/admin/analytics", labelKey: "navAnalytics", Icon: ChartColumnIcon } as const,
-    ],
-  },
-  {
-    key: "content",
-    items: [
-      { href: "/admin/hero-banners", labelKey: "navHeroBanners", Icon: HeroBannerIcon } as const,
-    ],
-  },
-  {
-    key: "team",
-    items: [{ href: "/admin/staff", labelKey: "navStaff", Icon: UsersIcon } as const],
-  },
-] satisfies {
+// The menu, grouped the way the shop works: selling, products, the store
+// front, and running the business.
+const NAV_GROUPS: readonly {
   key: string;
-  // staff: also shown to (and usable by) staff accounts. Unmarked items
-  // are admin-only, enforced by the (owner) route group's layout.
-  items: readonly { href: string; labelKey: string; Icon: typeof ShirtIcon; staff?: boolean }[];
-}[];
+  labelKey: string | null;
+  items: readonly {
+    href: string;
+    labelKey: string;
+    icon: AdminNavIcon;
+    // staff: also shown to (and usable by) staff accounts. Unmarked items
+    // are admin-only, enforced by the (owner) route group's layout.
+    staff?: boolean;
+  }[];
+}[] = [
+  {
+    key: "home",
+    labelKey: null,
+    items: [{ href: "/admin", labelKey: "navToday", icon: "home", staff: true }],
+  },
+  {
+    key: "selling",
+    labelKey: "navGroupSelling",
+    items: [
+      { href: "/pos", labelKey: "navPos", icon: "pos", staff: true },
+      { href: "/admin/orders", labelKey: "navOrders", icon: "orders", staff: true },
+      { href: "/admin/day-report", labelKey: "navDayReport", icon: "dayReport", staff: true },
+    ],
+  },
+  {
+    key: "products",
+    labelKey: "navGroupProducts",
+    items: [
+      { href: "/admin/products", labelKey: "navProducts", icon: "products" },
+      { href: "/admin/inventory", labelKey: "navInventory", icon: "inventory", staff: true },
+      { href: "/admin/barcodes", labelKey: "navBarcodes", icon: "barcodes", staff: true },
+      { href: "/admin/scan", labelKey: "navScan", icon: "scan", staff: true },
+    ],
+  },
+  {
+    key: "store",
+    labelKey: "navGroupStore",
+    items: [
+      { href: "/admin/brands", labelKey: "navBrands", icon: "brands" },
+      { href: "/admin/collections", labelKey: "navCategories", icon: "categories" },
+      { href: "/admin/hero-banners", labelKey: "navHeroBanners", icon: "banners" },
+      { href: "/admin/discount-codes", labelKey: "navDiscountCodes", icon: "discountCodes" },
+      { href: "/admin/sales", labelKey: "navSales", icon: "sales" },
+      { href: "/admin/delivery-zones", labelKey: "navDeliveryAreas", icon: "delivery" },
+    ],
+  },
+  {
+    key: "management",
+    labelKey: "navGroupManagement",
+    items: [
+      { href: "/admin/analytics", labelKey: "navAnalytics", icon: "analytics" },
+      { href: "/admin/staff", labelKey: "navStaff", icon: "staff" },
+    ],
+  },
+];
 
 /**
- * Nested layout under src/app/[locale]/layout.tsx — admin no longer owns
- * its own <html>/<body> root (that layout already provides it, plus fonts
- * and NextIntlClientProvider), now that admin is genuinely bilingual
- * rather than a deliberately-unlocalized second root layout. See
- * src/proxy.ts for the matching change (admin no longer excluded from
- * locale routing).
+ * Nested layout under src/app/[locale]/layout.tsx, which provides
+ * <html>/<body>, fonts and NextIntlClientProvider.
  *
- * Nav lives in a sidebar (not a horizontal bar) so the header stays light
- * — brand, language, "view store", and sign-out only — regardless of how
- * many admin sections exist. A plain flex row with the sidebar first in
- * DOM order and the main content second renders the sidebar on the
- * correct side automatically under both dir="ltr" and dir="rtl" (flex-row
- * is direction-aware), no locale-conditional class needed.
+ * The `admin-theme` class switches the dashboard to its own palette and
+ * slightly larger text (see globals.css): a light grey page, white panels,
+ * darker text and one blue accent. The sidebar comes first in DOM order, so
+ * flex-row puts it on the correct side in both LTR and RTL. Below `lg` it's
+ * replaced by a slide-in menu (AdminMobileNav).
  */
-export default async function AdminLayout({
-  children,
-}: LayoutProps<"/[locale]/admin">) {
+export default async function AdminLayout({ children }: LayoutProps<"/[locale]/admin">) {
   // Explicit gate — a route living under /admin is not itself a security
   // boundary, per CLAUDE.md. Staff get in here too, but only to the pages
   // outside the (owner) route group, which re-checks requireAdmin(); every
@@ -111,78 +106,57 @@ export default async function AdminLayout({
   const newOrderCount = await db.order.count({ where: { viewedByAdminAt: null } });
   const t = await getTranslations("AdminLayout");
 
-  const navGroups = NAV_GROUPS.map((group) => ({
-    ...group,
-    items: group.items
-      .filter((item) => isAdmin || ("staff" in item && item.staff))
-      .map((item) => ({ ...item, label: t(item.labelKey) })),
-  })).filter((group) => group.items.length > 0);
-  // AdminMobileNav is a Client Component — it can't receive the Icon
-  // component references above as props (React can't serialize a
-  // function/component reference across the server/client boundary
-  // unless it's a Server Action), so it gets a stripped-down, icon-free
-  // copy of the same groups instead.
-  const mobileNavGroups = navGroups.map((group) => ({
+  const navGroups: AdminNavGroup[] = NAV_GROUPS.map((group) => ({
     key: group.key,
-    items: group.items.map(({ href, label }) => ({ href, label })),
-  }));
+    label: group.labelKey ? t(group.labelKey) : null,
+    items: group.items
+      .filter((item) => isAdmin || item.staff)
+      .map((item) => ({ href: item.href, icon: item.icon, label: t(item.labelKey) })),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <ConfirmDialogProvider>
-      <div className="flex min-h-full flex-col">
-        <header className="border-border border-b print:hidden">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-4">
-            <Link href="/admin" dir="ltr" className="text-lg font-semibold tracking-tight">
-              {t("brandName")}
-            </Link>
-            <div className="flex items-center gap-4 text-sm">
-              <AdminLanguageSwitcher />
-              <Link
-                href="/"
-                className="text-muted-foreground hover:text-foreground hidden items-center gap-1.5 transition sm:flex"
-              >
-                <StoreIcon className="size-4" aria-hidden="true" />
-                {t("viewStore")}
-              </Link>
-              <SignOutButton label={t("signOut")} pendingLabel={t("signingOut")} />
+      <div className="admin-theme bg-muted flex min-h-full flex-1 flex-col">
+        <header className="border-border sticky top-0 z-30 border-b bg-white/95 backdrop-blur print:hidden">
+          <div className="mx-auto flex h-16 max-w-[90rem] items-center justify-between gap-4 px-4 lg:px-6">
+            <div className="flex items-center gap-3">
               <AdminMobileNav
-                navGroups={mobileNavGroups}
+                groups={navGroups}
                 newOrderCount={newOrderCount}
                 openMenuLabel={t("openMenu")}
                 closeMenuLabel={t("closeMenu")}
                 viewStoreLabel={t("viewStore")}
+                footer={<SignOutButton label={t("signOut")} pendingLabel={t("signingOut")} />}
               />
+              <Link href="/admin" dir="ltr" className="text-lg font-bold tracking-tight">
+                Leo Fashion
+                <span className="text-muted-foreground ms-2 hidden text-sm font-medium sm:inline">
+                  {t("adminTag")}
+                </span>
+              </Link>
+            </div>
+            <div className="flex items-center gap-3">
+              <AdminLanguageSwitcher />
+              <Link
+                href="/"
+                className="text-foreground/80 hover:text-foreground hidden items-center gap-1.5 text-sm font-medium transition sm:flex"
+              >
+                <StoreIcon className="size-4" aria-hidden="true" />
+                {t("viewStore")}
+              </Link>
+              <div className="hidden sm:block">
+                <SignOutButton label={t("signOut")} pendingLabel={t("signingOut")} />
+              </div>
             </div>
           </div>
         </header>
-        <div className="mx-auto flex w-full max-w-6xl flex-1 gap-8 px-4 py-8">
-          <aside className="hidden w-48 shrink-0 sm:block print:hidden">
-            <nav className="sticky top-8 space-y-6 text-sm">
-              {navGroups.map((group, groupIndex) => (
-                <div
-                  key={group.key}
-                  className={
-                    groupIndex > 0 ? "border-border space-y-1 border-t pt-4" : "space-y-1"
-                  }
-                >
-                  {group.items.map((item) => (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className="text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-2 rounded-md px-3 py-2 transition"
-                    >
-                      <item.Icon className="size-4 shrink-0" aria-hidden="true" />
-                      <span className="flex-1">{item.label}</span>
-                      {item.href === "/admin/orders" && (
-                        <AdminOrdersNavBadge count={newOrderCount} inline />
-                      )}
-                    </Link>
-                  ))}
-                </div>
-              ))}
-            </nav>
+        <div className="mx-auto flex w-full max-w-[90rem] flex-1 gap-6 px-3 py-4 sm:px-4 sm:py-6 lg:px-6">
+          <aside className="hidden w-60 shrink-0 lg:block print:hidden">
+            <AdminSidebar groups={navGroups} newOrderCount={newOrderCount} />
           </aside>
-          <main className="min-w-0 flex-1">{children}</main>
+          <main className="border-border min-w-0 flex-1 rounded-2xl border bg-white p-4 shadow-sm sm:p-6 lg:p-8 print:border-0 print:p-0 print:shadow-none">
+            {children}
+          </main>
         </div>
       </div>
     </ConfirmDialogProvider>
