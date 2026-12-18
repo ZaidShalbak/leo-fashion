@@ -38,7 +38,9 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { db } = await import("@/server/db");
-const { addProductVariant, duplicateProduct, updateProductVariant } = await import("./products");
+const { addProductVariant, createProduct, duplicateProduct, updateProductVariant } = await import(
+  "./products"
+);
 
 const stamp = Date.now();
 let adminSupabaseId: string;
@@ -46,6 +48,7 @@ let adminId: string;
 let brandId: string;
 let productId: string;
 let copyId: string | undefined;
+const createdIds: string[] = [];
 
 beforeAll(async () => {
   adminSupabaseId = `test-admin-sku-${stamp}`;
@@ -73,7 +76,9 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  await db.product.deleteMany({ where: { id: { in: [productId, ...(copyId ? [copyId] : [])] } } });
+  await db.product.deleteMany({
+    where: { id: { in: [productId, ...(copyId ? [copyId] : []), ...createdIds] } },
+  });
   await db.brand.delete({ where: { id: brandId } });
   await db.auditLog.deleteMany({ where: { actorUserId: adminId } });
   await db.user.delete({ where: { id: adminId } });
@@ -155,5 +160,66 @@ describe("automatic SKUs", () => {
       expect(v.sku).toMatch(/^LEE-\d{4}-/);
       expect(v.sku.split("-")[1]).not.toBe(originalNumber);
     }
+  });
+});
+
+describe("createProduct", () => {
+  const code = `77${String(stamp).slice(-11)}`;
+  const base = () => ({
+    title: `Created ${stamp}`,
+    slug: `sku-test-${stamp}`, // same slug as the fixture product: must get -2
+    basePriceCents: 18900,
+    status: "draft" as const,
+    brandId,
+    collectionIds: [],
+  });
+
+  it("creates every size/colour with stock, barcodes and automatic SKUs, and returns the id", async () => {
+    const result = await createProduct({
+      ...base(),
+      variants: [
+        { size: "32", color: "Navy", sku: undefined, barcode: `  ${code} `, inventoryQuantity: 4 },
+        { size: "34", color: "Navy", sku: undefined, barcode: undefined, inventoryQuantity: 0 },
+      ],
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    createdIds.push(result.productId);
+    const product = await db.product.findUniqueOrThrow({
+      where: { id: result.productId },
+      include: { variants: { orderBy: { size: "asc" } } },
+    });
+    expect(product.slug).toBe(`sku-test-${stamp}-2`);
+    expect(product.variants.map((v) => [v.size, v.inventoryQuantity, v.barcode])).toEqual([
+      ["32", 4, code],
+      ["34", 0, null],
+    ]);
+    expect(product.variants[0]?.sku).toMatch(/^LEE-\d{4}-32-NAVY$/);
+  });
+
+  it("refuses a barcode that's already linked, and creates nothing", async () => {
+    const before = await db.product.count({ where: { brandId } });
+    const result = await createProduct({
+      ...base(),
+      variants: [{ size: "36", color: "Navy", sku: undefined, barcode: code, inventoryQuantity: 1 }],
+    });
+    expect(result).toMatchObject({ success: false, errorCode: "barcodeTaken", barcode: code });
+    expect(await db.product.count({ where: { brandId } })).toBe(before);
+  });
+
+  it("refuses the same barcode on two sizes, and Arabic-keyboard scans", async () => {
+    const twice = await createProduct({
+      ...base(),
+      variants: [
+        { size: "1", color: "A", sku: undefined, barcode: "55550001", inventoryQuantity: 0 },
+        { size: "2", color: "A", sku: undefined, barcode: "55550001", inventoryQuantity: 0 },
+      ],
+    });
+    expect(twice).toMatchObject({ success: false, errorCode: "barcodeDuplicate" });
+    const arabic = await createProduct({
+      ...base(),
+      variants: [{ size: "1", color: "A", sku: undefined, barcode: "ضصث", inventoryQuantity: 0 }],
+    });
+    expect(arabic).toMatchObject({ success: false, errorCode: "barcodeArabic" });
   });
 });

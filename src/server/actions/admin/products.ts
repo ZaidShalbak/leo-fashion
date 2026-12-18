@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Prisma } from "@prisma/client";
@@ -9,6 +8,7 @@ import { db } from "@/server/db";
 import { requireAdmin } from "@/server/auth";
 import { logAudit } from "@/server/audit";
 import { fillMissingSku, fillMissingSkus } from "@/server/sku";
+import { hasArabicLetters, isValidBarcode, normalizeBarcode } from "@/lib/barcode";
 import {
   productSchema,
   productUpdateSchema,
@@ -19,29 +19,93 @@ import {
 
 export type ActionResult = { success: true } | { success: false; error: string };
 
+export type CreateProductResult =
+  | { success: true; productId: string }
+  | {
+      success: false;
+      error: string;
+      /** Set for barcode problems, so the form can show a translated message. */
+      errorCode?: "barcodeInvalid" | "barcodeArabic" | "barcodeTaken" | "barcodeDuplicate";
+      barcode?: string;
+    };
+
 /**
- * Creates a product with its initial variants and collection memberships,
- * then redirects to its edit page (where images get added — see
- * src/server/actions/admin/images.ts). Variant *changes* after this point
+ * Creates a product with its initial variants (stock, optional barcodes)
+ * and collection memberships, and returns its id. The form then uploads
+ * the photos (src/server/actions/admin/images.ts) and opens the edit page.
+ * A taken slug gets -2, -3, ... rather than failing. Variant *changes* after this point
  * go through addProductVariant/updateProductVariant/removeProductVariant
  * below, not through updateProduct, so there's exactly one code path that
  * decides how to reconcile a variant list.
  */
-export async function createProduct(input: ProductInput) {
+export async function createProduct(input: ProductInput): Promise<CreateProductResult> {
   const admin = await requireAdmin();
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid product." } as const;
+    return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid product." };
   }
-  const { collectionIds, variants, ...productFields } = parsed.data;
+  const { collectionIds, variants: rawVariants, ...productFields } = parsed.data;
+
+  // Barcodes: same normalization and rules as the Barcodes page.
+  const seen = new Set<string>();
+  const variants: (typeof rawVariants)[number][] = [];
+  for (const variant of rawVariants) {
+    if (!variant.barcode) {
+      variants.push({ ...variant, barcode: undefined });
+      continue;
+    }
+    if (hasArabicLetters(variant.barcode)) {
+      return {
+        success: false,
+        error: "Switch the keyboard to English and scan again.",
+        errorCode: "barcodeArabic",
+        barcode: variant.barcode,
+      };
+    }
+    const barcode = normalizeBarcode(variant.barcode);
+    if (!isValidBarcode(barcode)) {
+      return {
+        success: false,
+        error: "That doesn't look like a barcode.",
+        errorCode: "barcodeInvalid",
+        barcode,
+      };
+    }
+    if (seen.has(barcode)) {
+      return {
+        success: false,
+        error: "The same barcode is on two sizes/colours.",
+        errorCode: "barcodeDuplicate",
+        barcode,
+      };
+    }
+    seen.add(barcode);
+    variants.push({ ...variant, barcode });
+  }
+  if (seen.size > 0) {
+    const taken = await db.productVariant.findFirst({
+      where: { barcode: { in: [...seen] } },
+      select: { barcode: true },
+    });
+    if (taken?.barcode) {
+      return {
+        success: false,
+        error: "That barcode is already linked to another item.",
+        errorCode: "barcodeTaken",
+        barcode: taken.barcode,
+      };
+    }
+  }
 
   let product: { id: string };
   try {
     product = await db.$transaction(async (tx) => {
+      const slug = await freeSlug(tx, productFields.slug);
       const created = await tx.product.create({
         data: {
           ...productFields,
+          slug,
           collections: { create: collectionIds.map((collectionId) => ({ collectionId })) },
         },
         include: { brand: { select: { name: true } } },
@@ -70,7 +134,20 @@ export async function createProduct(input: ProductInput) {
   });
 
   revalidatePath("/admin/products");
-  redirect(`/admin/products/${product.id}/edit`);
+  return { success: true, productId: product.id };
+}
+
+/** The slug itself, or slug-2, slug-3, ... if it's taken. */
+async function freeSlug(tx: Prisma.TransactionClient, slug: string): Promise<string> {
+  const existing = await tx.product.findMany({
+    where: { slug: { startsWith: slug } },
+    select: { slug: true },
+  });
+  const taken = new Set(existing.map((p) => p.slug));
+  if (!taken.has(slug)) return slug;
+  for (let n = 2; ; n++) {
+    if (!taken.has(`${slug}-${n}`)) return `${slug}-${n}`;
+  }
 }
 
 /** Updates a product's own fields and collection memberships — not its variants. */
@@ -271,7 +348,7 @@ export async function duplicateProduct(
   return { success: true, newProductId: newProduct.id };
 }
 
-const addVariantSchema = productVariantSchema.extend({ productId: z.string().cuid() });
+const addVariantSchema = productVariantSchema.omit({ barcode: true }).extend({ productId: z.string().cuid() });
 
 export async function addProductVariant(
   input: z.infer<typeof addVariantSchema>
@@ -314,7 +391,7 @@ export async function addProductVariant(
 }
 
 const updateVariantSchema = productVariantSchema
-  .omit({ inventoryQuantity: true })
+  .omit({ inventoryQuantity: true, barcode: true })
   .extend({ variantId: z.string().cuid() });
 
 export async function updateProductVariant(
