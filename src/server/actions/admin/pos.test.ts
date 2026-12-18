@@ -168,7 +168,13 @@ describe("createInStoreSale", () => {
     });
 
     // 219.00 + 2 × 62.10 (tee 69.00 −10% brand sale) = 343.20; −10% (34.32) = 308.88
-    expect(result).toEqual({ success: true, orderId: expect.any(String), totalCents: 30888, changeCents: 9112 });
+    expect(result).toEqual({
+      success: true,
+      orderId: expect.any(String),
+      receiptNumber: expect.any(Number),
+      totalCents: 30888,
+      changeCents: 9112,
+    });
     if (!result.success) return;
 
     const order = await db.order.findUniqueOrThrow({ where: { id: result.orderId }, include: { items: true } });

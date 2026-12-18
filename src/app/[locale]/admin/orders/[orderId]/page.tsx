@@ -9,6 +9,7 @@ import { OrderDetail } from "@/components/storefront/OrderDetail";
 import { OrderStatusTimeline } from "@/components/storefront/OrderStatusTimeline";
 import { OrderStatusControl } from "@/components/admin/OrderStatusControl";
 import { MarkOrderViewed } from "@/components/admin/MarkOrderViewed";
+import { OrderReturns } from "@/components/admin/OrderReturns";
 
 export async function generateMetadata({
   params,
@@ -30,6 +31,10 @@ export default async function AdminOrderDetailPage({
       items: true,
       user: { select: { email: true, name: true } },
       soldBy: { select: { email: true, name: true } },
+      returns: {
+        orderBy: { createdAt: "asc" },
+        include: { items: true, processedBy: { select: { name: true, email: true } } },
+      },
     },
   });
 
@@ -81,6 +86,7 @@ export default async function AdminOrderDetailPage({
           />
         </div>
       )}
+      <OrderReturns locale={locale} items={order.items} returns={order.returns} />
     </div>
   );
 }

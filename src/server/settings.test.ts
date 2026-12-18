@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 const findUnique = vi.hoisted(() => vi.fn());
 vi.mock("@/server/db", () => ({ db: { storeSettings: { findUnique } } }));
 
-const { getPosMaxDiscountPercent, getStoreSettings } = await import("./settings");
+const { getPosMaxDiscountPercent, getReturnWindowDays, getStoreSettings } = await import("./settings");
 
 describe("getPosMaxDiscountPercent", () => {
   it("doesn't limit admins", async () => {
@@ -21,6 +21,23 @@ describe("getPosMaxDiscountPercent", () => {
   it("defaults to 20% before any setting is saved", async () => {
     findUnique.mockResolvedValue(null);
     expect(await getPosMaxDiscountPercent({ role: "staff" })).toBe(20);
-    expect(await getStoreSettings()).toEqual({ salesPageVisible: true, posMaxStaffDiscountPercent: 20 });
+    expect(await getStoreSettings()).toEqual({
+      salesPageVisible: true,
+      posMaxStaffDiscountPercent: 20,
+      posReturnWindowDays: 14,
+    });
+  });
+});
+
+describe("getReturnWindowDays", () => {
+  it("doesn't limit admins and uses the stored window for staff", async () => {
+    findUnique.mockResolvedValue({ salesPageVisible: true, posMaxStaffDiscountPercent: 20, posReturnWindowDays: 7 });
+    expect(await getReturnWindowDays({ role: "admin" })).toBeNull();
+    expect(await getReturnWindowDays({ role: "staff" })).toBe(7);
+  });
+
+  it("defaults to 14 days", async () => {
+    findUnique.mockResolvedValue(null);
+    expect(await getReturnWindowDays({ role: "staff" })).toBe(14);
   });
 });

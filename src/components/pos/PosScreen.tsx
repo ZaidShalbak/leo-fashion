@@ -340,7 +340,10 @@ export function PosScreen({
         <span className="text-muted-foreground">{title}</span>
         <span className="text-muted-foreground ms-auto text-sm">{t("staff", { name: staffName })}</span>
         <Button asChild variant="outline" size="sm">
-          <Link href="/admin/orders?channel=in_store">{t("todaysSales")}</Link>
+          <Link href="/pos/returns">{t("returns")}</Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/admin/day-report">{t("todaysSales")}</Link>
         </Button>
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin">{t("backToAdmin")}</Link>
@@ -733,7 +736,7 @@ export function PosScreen({
             <CheckCircle2Icon className="mx-auto size-14 text-green-700" aria-hidden="true" />
             <h3 className="text-xl font-bold">{t("saleCompleted")}</h3>
             <p className="text-muted-foreground text-sm">
-              {t("receiptNumber", { number: completed.orderId.slice(-8).toUpperCase() })}
+              {t("receiptNumber", { number: completed.receiptNumber })}
             </p>
             <p className="text-lg">
               {t("total")}: <Price cents={completed.totalCents} className="font-bold" />

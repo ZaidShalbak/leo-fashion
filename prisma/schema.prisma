@@ -87,13 +87,17 @@ model User {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  addresses     Address[]
-  auditLogs     AuditLog[]
-  cart          Cart?
-  orders        Order[]        @relation("CustomerOrders")
+  addresses        Address[]
+  auditLogs        AuditLog[]
+  cart             Cart?
+  orders           Order[]        @relation("CustomerOrders")
   // In-store sales this staff member/admin rang up at the counter.
-  soldOrders    Order[]        @relation("SoldOrders")
-  wishlistItems WishlistItem[]
+  soldOrders       Order[]        @relation("SoldOrders")
+  // Returns processed and tills opened/closed at the counter (/pos).
+  processedReturns Return[]       @relation("ProcessedReturns")
+  openedTillDays   TillDay[]      @relation("TillOpenedBy")
+  closedTillDays   TillDay[]      @relation("TillClosedBy")
+  wishlistItems    WishlistItem[]
 
   @@index([role])
 }
@@ -431,6 +435,13 @@ model Order {
   // removing an employee's account later never deletes their sales.
   soldByUserId      String?
   soldBy            User?          @relation("SoldOrders", fields: [soldByUserId], references: [id], onDelete: SetNull)
+  // Short number printed (and as a barcode) on an in_store receipt, so a
+  // return can find the sale by scanning it. Digits only, because a
+  // scanner types through the keyboard layout and letters come out wrong
+  // on an Arabic layout. Taken from the Order_receiptNumber_seq sequence
+  // inside createInStoreSale; null for online orders and for counter
+  // sales made before this field existed (found by order number instead).
+  receiptNumber     Int?           @unique
 
   // Shipping address is snapshotted inline at checkout time so the order
   // stays accurate even if the customer later edits/deletes the saved
@@ -509,7 +520,8 @@ model Order {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  items OrderItem[]
+  items   OrderItem[]
+  returns Return[]
 
   // Enforces "one redemption per customer per code" atomically at the DB
   // level — Postgres treats every NULL as distinct in a unique index, so
@@ -652,6 +664,11 @@ model OrderItem {
   // silently rewrite a past order's profit figures.
   costCentsSnapshot           Int?
   quantity                    Int
+  // Units of this line already returned (see Return). Advanced only by
+  // createReturn with a conditional update (returnedQuantity + n <=
+  // quantity), so two returns racing for the same units can't both win.
+  returnedQuantity            Int          @default(0)
+  returnItems                 ReturnItem[]
 
   @@index([orderId])
 }
@@ -711,5 +728,69 @@ model StoreSettings {
   // Admins aren't limited. Set on /admin/staff.
   posMaxStaffDiscountPercent Int @default(20)
 
+  // How many days after a sale staff may still process a return.
+  // Admins aren't limited. Set on /admin/staff.
+  posReturnWindowDays Int @default(14)
+
   updatedAt DateTime @updatedAt
+}
+
+// Items brought back from a delivered order (in-store sale or online
+// order), refunded at the counter. A separate record rather than a change
+// to the Order, so the original sale stays exactly as it happened; the
+// day report subtracts refunds on the day they're paid out.
+model Return {
+  id                String        @id @default(cuid())
+  orderId           String
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  processedByUserId String?
+  processedBy       User?         @relation("ProcessedReturns", fields: [processedByUserId], references: [id], onDelete: SetNull)
+  // How the money went back to the customer (no store credit).
+  refundMethod      PaymentMethod
+  // Sum of the items' refundCents: what was paid for them, the order's
+  // discount included, never the delivery fee.
+  refundCents       Int
+  note              String?
+  createdAt         DateTime      @default(now())
+
+  items ReturnItem[]
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+model ReturnItem {
+  id          String    @id @default(cuid())
+  returnId    String
+  return      Return    @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItemId String
+  orderItem   OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  quantity    Int
+  refundCents Int
+  // false: damaged, kept out of stock.
+  restocked   Boolean
+
+  @@index([returnId])
+  @@index([orderItemId])
+}
+
+// One shop day at the counter: the cash in the drawer at opening, and the
+// count at closing against what the day's cash sales and refunds say
+// should be there. expectedCashCents is frozen at closing time; the day
+// report still shows live figures, so a sale made after closing shows up
+// as a mismatch rather than being hidden.
+model TillDay {
+  id                String    @id @default(cuid())
+  // The shop's calendar day (Asia/Hebron), "YYYY-MM-DD".
+  businessDate      String    @unique
+  openingCashCents  Int
+  openedByUserId    String?
+  openedBy          User?     @relation("TillOpenedBy", fields: [openedByUserId], references: [id], onDelete: SetNull)
+  openedAt          DateTime  @default(now())
+  countedCashCents  Int?
+  expectedCashCents Int?
+  closedByUserId    String?
+  closedBy          User?     @relation("TillClosedBy", fields: [closedByUserId], references: [id], onDelete: SetNull)
+  closedAt          DateTime?
+  note              String?
 }
