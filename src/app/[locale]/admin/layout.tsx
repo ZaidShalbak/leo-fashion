@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import {
   BadgePercentIcon,
+  CalendarCheckIcon,
   ChartColumnIcon,
   ClipboardListIcon,
   LayersIcon,
@@ -57,6 +58,7 @@ const NAV_GROUPS = [
     items: [
       { href: "/pos", labelKey: "navPos", Icon: ReceiptIcon, staff: true } as const,
       { href: "/admin/orders", labelKey: "navOrders", Icon: ClipboardListIcon, staff: true } as const,
+      { href: "/admin/day-report", labelKey: "navDayReport", Icon: CalendarCheckIcon, staff: true } as const,
       { href: "/admin/discount-codes", labelKey: "navDiscountCodes", Icon: PercentIcon } as const,
       { href: "/admin/sales", labelKey: "navSales", Icon: BadgePercentIcon } as const,
       { href: "/admin/delivery-zones", labelKey: "navDeliveryAreas", Icon: TruckIcon } as const,
@@ -126,7 +128,7 @@ export default async function AdminLayout({
   return (
     <ConfirmDialogProvider>
       <div className="flex min-h-full flex-col">
-        <header className="border-border border-b">
+        <header className="border-border border-b print:hidden">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-4 py-4">
             <Link href="/admin" dir="ltr" className="text-lg font-semibold tracking-tight">
               {t("brandName")}
@@ -152,7 +154,7 @@ export default async function AdminLayout({
           </div>
         </header>
         <div className="mx-auto flex w-full max-w-6xl flex-1 gap-8 px-4 py-8">
-          <aside className="hidden w-48 shrink-0 sm:block">
+          <aside className="hidden w-48 shrink-0 sm:block print:hidden">
             <nav className="sticky top-8 space-y-6 text-sm">
               {navGroups.map((group, groupIndex) => (
                 <div

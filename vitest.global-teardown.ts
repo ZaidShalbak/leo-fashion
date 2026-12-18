@@ -52,6 +52,8 @@ export default function setup() {
       if (testUserIds.length > 0) {
         await db.auditLog.deleteMany({ where: { actorUserId: { in: testUserIds } } });
         await db.order.deleteMany({ where: { userId: { in: testUserIds } } });
+        // Counter sales rung up by test staff/admins (no customer user).
+        await db.order.deleteMany({ where: { soldByUserId: { in: testUserIds } } });
         await db.user.deleteMany({ where: { id: { in: testUserIds } } });
       }
 
@@ -61,6 +63,8 @@ export default function setup() {
       await db.sale.deleteMany({ where: { title: { contains: "TEST" } } });
       await db.deliveryZone.deleteMany({ where: { name: { contains: "TEST" } } });
       await db.discountCode.deleteMany({ where: { code: { contains: "TESTCODE" } } });
+      // Till days in till.test.ts use dates in 2001, never a real shop day.
+      await db.tillDay.deleteMany({ where: { businessDate: { startsWith: "2001-" } } });
       await db.heroBanner.deleteMany({ where: { imageUrl: { contains: "/test-" } } });
     } catch (error) {
       // Deliberately not swallowed silently, unlike the per-file afterAll

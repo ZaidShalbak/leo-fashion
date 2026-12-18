@@ -4,8 +4,11 @@ import { getTranslations } from "next-intl/server";
 import { db } from "@/server/db";
 import { requireStaff } from "@/server/auth";
 import { calculateChangeCents } from "@/lib/pos";
+import { SHOP_TIME_ZONE } from "@/lib/businessDay";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { ReceiptActions } from "@/components/pos/ReceiptActions";
+import { ReceiptBarcode } from "@/components/pos/ReceiptBarcode";
+import { receiptLabel } from "@/server/receiptLabel";
 
 function Money({ cents }: { cents: number }) {
   return (
@@ -28,18 +31,24 @@ export default async function ReceiptPage({
   const { print } = await searchParams;
   const t = await getTranslations("PosReceipt");
 
-  const order = await db.order.findUnique({ where: { id: orderId }, include: { items: true, soldBy: { select: { name: true } } },
+  const order = await db.order.findUnique({ where: { id: orderId }, include: {
+      items: true,
+      soldBy: { select: { name: true } },
+      returns: { orderBy: { createdAt: "asc" }, include: { items: true } },
+    },
   });
   if (!order || order.channel !== "in_store") notFound();
 
   const totalCents = order.subtotalCents - order.discountCents;
   const changeCents =
     order.cashReceivedCents === null ? null : calculateChangeCents(totalCents, order.cashReceivedCents);
-  const dateTime = new Intl.DateTimeFormat(locale === "ar" ? "ar-PS-u-nu-latn" : "en-GB", {
+  const dateFormat = new Intl.DateTimeFormat(locale === "ar" ? "ar-PS-u-nu-latn" : "en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
-    timeZone: "Asia/Hebron",
-  }).format(order.createdAt);
+    timeZone: SHOP_TIME_ZONE,
+  });
+  const dateTime = dateFormat.format(order.createdAt);
+  const titleByItemId = new Map(order.items.map((item) => [item.id, item]));
 
   return (
     <div className="flex flex-col items-center gap-4 p-6 print:block print:p-0">
@@ -51,7 +60,7 @@ export default async function ReceiptPage({
             LEO FASHION
           </p>
           <p>{t("title")}</p>
-          <p>{t("number", { number: order.id.slice(-8).toUpperCase() })}</p>
+          <p>{t("number", { number: receiptLabel(order) })}</p>
           <p>{dateTime}</p>
           {order.soldBy?.name && <p>{t("servedBy", { name: order.soldBy.name })}</p>}
           {order.shippingName && <p>{t("customer", { name: order.shippingName })}</p>}
@@ -119,7 +128,33 @@ export default async function ReceiptPage({
           )}
         </dl>
 
-        <p className="mt-4 text-center">{t("thanks")}</p>
+        {order.returns.map((ret) => (
+          <section key={ret.id} className="mt-3 border-t border-dashed border-black pt-2">
+            <p className="font-bold">{t("returnHeading", { date: dateFormat.format(ret.createdAt) })}</p>
+            {ret.items.map((ri) => {
+              const item = titleByItemId.get(ri.orderItemId);
+              return (
+                <div key={ri.id} className="flex justify-between gap-2 text-[12px]">
+                  <span>
+                    {ri.quantity} × {item?.titleSnapshot} · {item?.size} · {item?.color}
+                  </span>
+                  <span className="whitespace-nowrap">
+                    −<Money cents={ri.refundCents} />
+                  </span>
+                </div>
+              );
+            })}
+            <div className="flex justify-between">
+              <span>{ret.refundMethod === "card" ? t("refundCard") : t("refundCash")}</span>
+              <span className="font-bold whitespace-nowrap">
+                −<Money cents={ret.refundCents} />
+              </span>
+            </div>
+          </section>
+        ))}
+
+        {order.receiptNumber !== null && <ReceiptBarcode receiptNumber={order.receiptNumber} />}
+        <p className="mt-2 text-center">{t("thanks")}</p>
       </article>
     </div>
   );

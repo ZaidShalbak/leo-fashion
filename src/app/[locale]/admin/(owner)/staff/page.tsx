@@ -15,6 +15,7 @@ import {
 import { AddStaffForm } from "@/components/admin/AddStaffForm";
 import { RemoveStaffButton } from "@/components/admin/RemoveStaffButton";
 import { StaffDiscountLimitForm } from "@/components/admin/StaffDiscountLimitForm";
+import { ReturnWindowForm } from "@/components/admin/ReturnWindowForm";
 
 export async function generateMetadata({
   params,
@@ -79,6 +80,7 @@ export default async function AdminStaffPage() {
       {staff.length === 0 && <p className="text-muted-foreground text-sm">{t("empty")}</p>}
 
       <StaffDiscountLimitForm initialPercent={settings.posMaxStaffDiscountPercent} />
+      <ReturnWindowForm initialDays={settings.posReturnWindowDays} />
     </div>
   );
 }

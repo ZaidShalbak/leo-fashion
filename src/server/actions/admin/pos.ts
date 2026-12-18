@@ -22,7 +22,13 @@ export type InStoreSaleErrorCode =
   | "discountTooHigh";
 
 export type InStoreSaleResult =
-  | { success: true; orderId: string; totalCents: number; changeCents: number | null }
+  | {
+      success: true;
+      orderId: string;
+      receiptNumber: number;
+      totalCents: number;
+      changeCents: number | null;
+    }
   | {
       success: false;
       code: InStoreSaleErrorCode;
@@ -148,9 +154,15 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
         throw new InStoreSaleError("cashTooLow");
       }
 
+      // Digits-only receipt number (see Order.receiptNumber). The sequence
+      // isn't part of the Prisma schema, hence the raw query.
+      const [{ next }] = await tx.$queryRaw<{ next: bigint }[]>`
+        SELECT nextval('"Order_receiptNumber_seq"') AS next`;
+
       const order = await tx.order.create({
         data: {
           channel: "in_store",
+          receiptNumber: Number(next),
           status: "delivered",
           userId: null,
           paymentMethod: data.paymentMethod,
@@ -189,7 +201,7 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
         tx
       );
 
-      return { orderId: order.id, totalCents, changeCents };
+      return { orderId: order.id, receiptNumber: Number(next), totalCents, changeCents };
     });
 
     revalidatePath("/admin/orders");

@@ -9,11 +9,13 @@ export const STORE_SETTINGS_ID = "singleton";
 export type StoreSettings = {
   salesPageVisible: boolean;
   posMaxStaffDiscountPercent: number;
+  posReturnWindowDays: number;
 };
 
 const DEFAULT_SETTINGS: StoreSettings = {
   salesPageVisible: true,
   posMaxStaffDiscountPercent: 20,
+  posReturnWindowDays: 14,
 };
 
 /**
@@ -34,6 +36,7 @@ export async function getStoreSettings(): Promise<StoreSettings> {
     ? {
         salesPageVisible: row.salesPageVisible,
         posMaxStaffDiscountPercent: row.posMaxStaffDiscountPercent,
+        posReturnWindowDays: row.posReturnWindowDays,
       }
     : DEFAULT_SETTINGS;
 }
@@ -42,4 +45,10 @@ export async function getStoreSettings(): Promise<StoreSettings> {
 export async function getPosMaxDiscountPercent(user: Pick<User, "role">): Promise<number> {
   if (user.role === "admin") return 100;
   return (await getStoreSettings()).posMaxStaffDiscountPercent;
+}
+
+/** Days after a sale this user may still process a return: null (no limit) for admins. */
+export async function getReturnWindowDays(user: Pick<User, "role">): Promise<number | null> {
+  if (user.role === "admin") return null;
+  return (await getStoreSettings()).posReturnWindowDays;
 }

@@ -951,3 +951,41 @@ accounts with limited access. Decisions worth knowing about:
   redirecting staff, the discount cap on the sale screen, a staff sale showing "Served by" on the
   receipt, and the `/admin/staff` page.
 - **`prisma migrate deploy` must run against production before this branch merges to `main`.**
+
+Current phase: **In-store selling, phase 5 of 5: returns and end-of-day report — complete.** Decisions
+worth knowing about:
+
+- **A return is its own record** (`Return` + `ReturnItem`, migration
+  `20261218090000_add_returns_and_till`), never a change to the original `Order`, which keeps its
+  totals and status. `OrderItem.returnedQuantity` counts units already returned and only advances
+  through a conditional update in `createReturn` (`src/server/actions/admin/returns.ts`), the same
+  pattern as stock, so two returns racing for the same units can't both succeed.
+- **Returnable:** delivered orders only, in-store sales and online orders brought to the shop.
+  Staff have a return window (`StoreSettings.posReturnWindowDays`, default 14, set on `/admin/staff`;
+  `getReturnWindowDays()` → null for admins). No returns without the original sale.
+- **The refund is what was paid**: `src/lib/returns.ts` splits the order's discount across lines
+  (largest remainder, so lines add up to subtotal − discount exactly) and refunds partial returns
+  as differences of cumulative amounts, so returning units one at a time refunds the same total as
+  all at once. Never the delivery fee. Refund is cash or card (no store credit). Each item is
+  restocked unless marked damaged (or its variant no longer exists).
+- **Exchanges** are a return followed by a new sale; no combined screen.
+- **Receipt numbers**: in-store sales get a digits-only `Order.receiptNumber` from the Postgres
+  sequence `Order_receiptNumber_seq` (created in the migration, outside the Prisma schema; Prisma's
+  diff ignores it), printed on the receipt as a Code 128 barcode (`bwip-js`, rendered server-side
+  in `ReceiptBarcode`). Digits only because a scanner types letters wrongly on an Arabic layout.
+  Older counter sales and online orders are found by the 8-character order number.
+- **Shop days are cut in `Asia/Hebron`** (`src/lib/businessDay.ts`), not UTC.
+- **Day report** (`/[locale]/admin/day-report`, staff-visible): in-store sales, discounts, refunds,
+  net, cash/card split, per staff member, online orders for reference. Computed live
+  (`src/server/dayReport.ts`). Staff see today only; admins pick any day. Printable (the admin
+  header/sidebar are `print:hidden`).
+- **Till** (`TillDay`, one per shop day): opening cash, then a closing count saved against the
+  expected cash (opening + cash sales − cash refunds) frozen at closing. Staff open/close today's
+  till once; admins can handle any day and close again to correct a count. The report warns when
+  sales or refunds were recorded after closing.
+- **Analytics doesn't subtract returns yet**; revenue there is gross of refunds.
+- Verified in a local browser with sign-in temporarily stubbed (reverted): sale → receipt with
+  barcode → return by receipt number (one item damaged) → updated receipt → day report with till
+  open/close, and the staff view of the report. The receipt barcode hasn't been read by a real
+  scanner yet.
+- **`prisma migrate deploy` must run against production before this branch merges to `main`.**
