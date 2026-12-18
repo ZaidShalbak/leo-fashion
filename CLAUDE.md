@@ -989,3 +989,28 @@ worth knowing about:
   open/close, and the staff view of the report. The receipt barcode hasn't been read by a real
   scanner yet.
 - **`prisma migrate deploy` must run against production before this branch merges to `main`.**
+
+Current phase: **In-store selling, phase 4 of 5: phone camera scanning — complete** (built after
+phase 5). `/[locale]/admin/scan` (staff-visible, "Camera scan") has three modes. Decisions worth
+knowing about:
+
+- **Camera reading is `@zxing/browser`** in `CameraScanner` (loaded on demand), not the native
+  `BarcodeDetector`, which Safari on iPhone doesn't have. A code held in front of the camera reads
+  once; it reads again only after it has left the view for ~1.2s, so counting isn't inflated by a
+  steady hand. Needs HTTPS and camera permission; typing the code is always possible too.
+- **Check stock**: `scanLookup` (`src/server/actions/admin/scan.ts`) returns the scanned item plus
+  every size/color of its product with live stock and price.
+- **Link barcode**: an unknown code → search products (`searchProductsForLink`) → tap a size/color
+  → the existing `assignBarcode`, so the "never move a code silently" rule still holds. Replacing a
+  variant's existing barcode asks for confirmation first.
+- **Stock count**: each scan adds 1 (with +/−), kept on the phone in localStorage
+  (`leo-fashion:stock-count:v1`) until applied or discarded. Review shows counted vs. website stock;
+  other sizes/colors of the counted products that weren't scanned are listed, and only the ones
+  ticked are set to 0. `applyStockCount` sets stock to `counted + (current − stock when first
+  scanned)` (`src/lib/stockCount.ts`), locking each row (`FOR UPDATE`), so sales or returns during
+  the count aren't overwritten. Each change is an `inventory.adjust` audit entry with reason
+  "Stock count". Staff can apply counts.
+- Verified in Playwright with a simulated phone and a fake camera feed showing a real EAN-13
+  barcode (decoded by the page), plus count → reload (count kept) → review → apply, and linking a
+  typed unknown code. Not yet tried on a real iPhone/Android phone.
+- No migration.
