@@ -1049,3 +1049,27 @@ features were deferred). Decisions worth knowing about:
   variant's SKU on the edit page regenerates it; a typed SKU is kept. Copied products get fresh
   automatic SKUs instead of `-COPY-<timestamp>`. Existing SKUs are untouched.
 - No migration.
+
+Current phase: **Admin products, new product and inventory pages (from the mockup) — complete.**
+Follow-up to the redesign above, now with the features it had deferred. Decisions worth knowing about:
+
+- **Products list** (`(owner)/products/page.tsx`): search by name (base or Arabic), SKU, or exact
+  barcode (normalized), plus brand/category/status filters as URL params (`AdminProductFilters`).
+  Rows show a thumbnail, brand, size/colour counts, the live sale price (`getBestSaleForProduct`), and
+  a stock summary. The bulk bar can now publish / move to draft / archive selected products.
+- **New product** is one page (`NewProductForm`): Arabic + English name/description, photos picked
+  before saving, sizes × colours chips that generate every combination, and per-combination price
+  override, quantity and barcode (Enter jumps to the next barcode, so a scanner can fill the column).
+  "Save as draft" / "Publish" both call `createProduct`, which now **returns `{ productId }` instead
+  of redirecting** (the form uploads photos after the product exists, then navigates to the edit
+  page; `?photosFailed=n` reports uploads that failed), refuses taken/duplicate/Arabic-keyboard
+  barcodes with an `errorCode`, and suffixes a taken slug with `-2`, `-3`, ….
+- **Initial quantities at creation don't write an audit entry** (same as before this change); every
+  later change still goes only through `adjustInventory`.
+- **Inventory** (`InventoryTable`): filters all / low / sold out / no barcode, search, −/+ steppers
+  that only change the screen, and one Save with a reason chip (stock arrived, count correction,
+  damaged, other). Each changed row is still one `adjustInventory` call with its own audit entry.
+  On phones the unsaved-changes box sticks to the bottom of the screen.
+- Edit product page: settings/photos in a two-column layout with a stock card; sizes & colours table
+  spans the full width.
+- No migration.

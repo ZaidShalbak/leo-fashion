@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { db } from "@/server/db";
 import { NewProductForm } from "@/components/admin/NewProductForm";
+import { localize } from "@/lib/localizedContent";
 
 export async function generateMetadata({
   params,
@@ -12,17 +13,19 @@ export async function generateMetadata({
   return { title: t("metaTitleNew") };
 }
 
-export default async function NewProductPage() {
-  const t = await getTranslations("AdminProducts");
+export default async function NewProductPage({
+  params,
+}: PageProps<"/[locale]/admin/products/new">) {
+  const { locale } = await params;
   const [collections, brands] = await Promise.all([
     db.collection.findMany({ orderBy: { title: "asc" } }),
     db.brand.findMany({ orderBy: { name: "asc" } }),
   ]);
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-semibold tracking-tight">{t("newProductHeading")}</h1>
-      <NewProductForm collections={collections} brands={brands} />
-    </div>
+    <NewProductForm
+      collections={collections.map((c) => ({ id: c.id, label: localize(c.title, c.titleAr, locale) }))}
+      brands={brands.map((b) => ({ id: b.id, label: b.name }))}
+    />
   );
 }

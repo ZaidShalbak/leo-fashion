@@ -6,12 +6,12 @@ import { Link } from "@/i18n/navigation";
 import { ImageIcon } from "lucide-react";
 
 import { ProductStatusBadge } from "@/components/admin/ProductStatusBadge";
-import { formatPriceCents } from "@/components/storefront/PriceDisplay";
+import { ProductPrice, StockCell } from "@/components/admin/AdminProductsTable";
 import { ProductStatusToggle } from "@/components/admin/ProductStatusToggle";
 import { ProductRowMenu } from "@/components/admin/ProductRowMenu";
 import { AdminProductsBulkBar } from "@/components/admin/AdminProductsBulkBar";
 import { useProductSelection } from "@/hooks/useProductSelection";
-import type { ProductRow } from "@/components/admin/AdminProductsTable";
+import type { ProductRow } from "@/components/admin/adminProductRow";
 
 
 /**
@@ -36,16 +36,15 @@ export function AdminProductsGrid({ products }: { products: ProductRow[] }) {
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {products.map((product) => {
-          const totalStock = product.variants.reduce((sum, v) => sum + v.inventoryQuantity, 0);
           const thumbnail = product.images[0];
           return (
-            <div key={product.id} className="border-border rounded-lg border p-3">
+            <div key={product.id} className="border-border rounded-xl border bg-white p-3">
               <div className="mb-3 flex items-start justify-between gap-2">
                 <input
                   type="checkbox"
                   checked={selectedIds.has(product.id)}
                   onChange={() => toggleOne(product.id)}
-                  aria-label={t("selectProduct", { title: product.title })}
+                  aria-label={t("selectProduct", { title: product.displayTitle })}
                 />
                 <ProductStatusBadge status={product.status} label={statusLabel[product.status]} />
               </div>
@@ -53,7 +52,7 @@ export function AdminProductsGrid({ products }: { products: ProductRow[] }) {
                 {thumbnail ? (
                   <Image
                     src={thumbnail.url}
-                    alt={thumbnail.altText ?? product.title}
+                    alt={thumbnail.altText ?? product.displayTitle}
                     width={200}
                     height={200}
                     className="size-full object-cover"
@@ -64,21 +63,24 @@ export function AdminProductsGrid({ products }: { products: ProductRow[] }) {
               </div>
               <Link
                 href={`/admin/products/${product.id}/edit`}
-                className="line-clamp-1 font-medium hover:underline"
+                className="line-clamp-1 font-semibold hover:underline"
               >
-                {product.title}
+                {product.displayTitle}
               </Link>
-              <div className="text-muted-foreground mt-1 flex flex-col gap-0.5 text-sm">
-                <span>{formatPriceCents(product.basePriceCents)}</span>
-                <span>
-                  {t("variantStockSummary", { variants: product.variants.length, stock: totalStock })}
-                </span>
+              {product.brandName && (
+                <p dir="ltr" className="text-muted-foreground text-start text-xs font-semibold uppercase">
+                  {product.brandName}
+                </p>
+              )}
+              <div className="mt-1.5 flex flex-col gap-1">
+                <ProductPrice product={product} />
+                <StockCell product={product} />
               </div>
               <div className="mt-3 flex items-center justify-between gap-2">
                 <ProductStatusToggle productId={product.id} status={product.status} />
                 <ProductRowMenu
                   productId={product.id}
-                  productTitle={product.title}
+                  productTitle={product.displayTitle}
                   productSlug={product.slug}
                 />
               </div>

@@ -32,6 +32,14 @@ export const productVariantSchema = z.object({
   // priceOverrideCents (see ProductVariant.costCents in schema.prisma).
   costCents: z.number().int().nonnegative().optional(),
   inventoryQuantity: z.number().int().nonnegative().default(0),
+  // Only read by createProduct (scanned while adding a new product). After
+  // that, barcodes are linked through src/server/actions/admin/barcodes.ts.
+  barcode: z
+    .string()
+    .trim()
+    .max(64)
+    .optional()
+    .transform((value) => (value ? value : undefined)),
 });
 export type ProductVariantInput = z.infer<typeof productVariantSchema>;
 
