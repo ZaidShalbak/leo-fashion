@@ -1018,3 +1018,34 @@ knowing about:
   barcode (decoded by the page), plus count → reload (count kept) → review → apply, and linking a
   typed unknown code. Not yet tried on a real iPhone/Android phone.
 - No migration.
+
+Current phase: **Admin redesign (new look only) + automatic SKUs — complete.** Look and layout only;
+what each page does and who can see it are unchanged (the mockup's new product-form/inventory
+features were deferred). Decisions worth knowing about:
+
+- **One scoped theme, not per-page restyling**: `.admin-theme` in `globals.css` (set on the admin
+  layout's wrapper) overrides the shadcn colour variables (darker secondary text, one blue
+  `--primary` accent) and Tailwind's `--text-xs/sm/base`, so every admin page gets larger, darker
+  text without touching its classes. It also gives buttons/inputs a 40px minimum height and table
+  headings a tinted band. The storefront and `/pos` are outside it and unchanged.
+- **Menu** (`src/components/admin/AdminNav.tsx`): grouped (Selling / Products / Store / Management)
+  with the current page highlighted. Below `lg` it's a slide-in panel, portalled to `<body>`
+  because the sticky header's `backdrop-blur` would otherwise trap a `position: fixed` child.
+  Nav items are still filtered by `staff: true` in `src/app/[locale]/admin/layout.tsx`.
+- **`/admin` is now a "Today" home** for admins and staff (it used to redirect): waiting online
+  orders, today's shop sales and till (from `getDayReport`/`TillDay`), low stock (≤
+  `LOW_STOCK_THRESHOLD`), and shortcuts. Read-only.
+- **Order status badges are coloured** (pending amber, processing blue, shipped purple, delivered
+  green, cancelled red) in `OrderStatusBadge`, which the storefront's account pages share.
+- **Product row actions**: Archive stays one click; edit / view in store / copy / delete moved into
+  a "⋯" menu (`ProductRowMenu`), delete last, in red, always confirmed. On phones the products
+  table is replaced by the card grid, and orders become cards.
+- Admin dates use the admin's language (`ar-PS-u-nu-latn` / `en-GB`) instead of the server default.
+- **SKUs are optional in the form and generated when blank** (`src/lib/sku.ts`, pure;
+  `src/server/sku.ts`, uniqueness): `BRAND-NNNN-SIZE-COLOUR`, e.g. `LEE-4821-32-NAVY`. The brand
+  code is initials or the first 4 letters; `NNNN` is a stable hash of the product id (no
+  product-number column, so no migration); common Arabic colour/size names are translated and
+  others get a short stable code. A taken SKU gets `-2`, `-3`, … rather than failing. Clearing a
+  variant's SKU on the edit page regenerates it; a typed SKU is kept. Copied products get fresh
+  automatic SKUs instead of `-COPY-<timestamp>`. Existing SKUs are untouched.
+- No migration.

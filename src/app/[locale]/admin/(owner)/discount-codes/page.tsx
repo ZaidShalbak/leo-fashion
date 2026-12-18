@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { db } from "@/server/db";
 import { Link } from "@/i18n/navigation";
@@ -25,6 +25,9 @@ export async function generateMetadata({
 }
 
 export default async function AdminDiscountCodesPage() {
+  const locale = await getLocale();
+  // Dates in the admin's own language (Arabic month names in Arabic).
+  const dateLocale = locale === "ar" ? "ar-PS-u-nu-latn" : "en-GB";
   const t = await getTranslations("AdminDiscountCodes");
   const discountCodes = await db.discountCode.findMany({
     orderBy: { createdAt: "desc" },
@@ -79,7 +82,7 @@ export default async function AdminDiscountCodesPage() {
                 </TableCell>
                 <TableCell className="text-muted-foreground">
                   {dc.expiresAt
-                    ? dc.expiresAt.toLocaleDateString(undefined, {
+                    ? dc.expiresAt.toLocaleDateString(dateLocale, {
                         year: "numeric",
                         month: "short",
                         day: "numeric",

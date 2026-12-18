@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { db } from "@/server/db";
 import { isSaleLive } from "@/lib/sales";
@@ -27,6 +27,9 @@ export async function generateMetadata({
 }
 
 export default async function AdminSalesPage() {
+  const locale = await getLocale();
+  // Dates in the admin's own language (Arabic month names in Arabic).
+  const dateLocale = locale === "ar" ? "ar-PS-u-nu-latn" : "en-GB";
   const t = await getTranslations("AdminSales");
   const SCOPE_LABELS = {
     SITE_WIDE: t("scopeSiteWide"),
@@ -101,12 +104,12 @@ export default async function AdminSalesPage() {
                 <TableCell className="text-muted-foreground text-xs">
                   {sale.startsAt || sale.endsAt
                     ? [
-                        sale.startsAt?.toLocaleDateString(undefined, {
+                        sale.startsAt?.toLocaleDateString(dateLocale, {
                           year: "numeric",
                           month: "short",
                           day: "numeric",
                         }),
-                        sale.endsAt?.toLocaleDateString(undefined, {
+                        sale.endsAt?.toLocaleDateString(dateLocale, {
                           year: "numeric",
                           month: "short",
                           day: "numeric",

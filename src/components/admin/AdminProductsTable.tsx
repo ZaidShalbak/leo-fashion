@@ -6,7 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { ImageIcon } from "lucide-react";
 import type { Product, ProductImage, ProductVariant } from "@prisma/client";
 
-import { Badge } from "@/components/ui/badge";
+import { ProductStatusBadge } from "@/components/admin/ProductStatusBadge";
 import {
   Table,
   TableBody,
@@ -17,15 +17,10 @@ import {
 } from "@/components/ui/table";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { ProductStatusToggle } from "@/components/admin/ProductStatusToggle";
-import { DeleteProductButton } from "@/components/admin/DeleteProductButton";
+import { ProductRowMenu } from "@/components/admin/ProductRowMenu";
 import { AdminProductsBulkBar } from "@/components/admin/AdminProductsBulkBar";
 import { useProductSelection } from "@/hooks/useProductSelection";
 
-const STATUS_VARIANT = {
-  draft: "outline",
-  active: "default",
-  archived: "secondary",
-} as const;
 
 export type ProductRow = Product & { variants: ProductVariant[]; images: ProductImage[] };
 
@@ -111,7 +106,7 @@ export function AdminProductsTable({ products }: { products: ProductRow[] }) {
                   </Link>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={STATUS_VARIANT[product.status]}>{statusLabel[product.status]}</Badge>
+                  <ProductStatusBadge status={product.status} label={statusLabel[product.status]} />
                 </TableCell>
                 <TableCell>{formatPriceCents(product.basePriceCents)}</TableCell>
                 <TableCell>{product.variants.length}</TableCell>
@@ -120,7 +115,11 @@ export function AdminProductsTable({ products }: { products: ProductRow[] }) {
                   <ProductStatusToggle productId={product.id} status={product.status} />
                 </TableCell>
                 <TableCell>
-                  <DeleteProductButton productId={product.id} productTitle={product.title} />
+                  <ProductRowMenu
+                    productId={product.id}
+                    productTitle={product.title}
+                    productSlug={product.slug}
+                  />
                 </TableCell>
               </TableRow>
             );

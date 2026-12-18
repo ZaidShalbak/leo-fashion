@@ -48,8 +48,8 @@ export default async function AdminProductsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight">{t("heading")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold tracking-tight">{t("heading")}</h1>
         <div className="flex items-center gap-3">
           <AdminProductsViewToggle view={view} />
           <Button asChild>
@@ -61,7 +61,15 @@ export default async function AdminProductsPage({
       {view === "grid" ? (
         <AdminProductsGrid products={products} />
       ) : (
-        <AdminProductsTable products={products} />
+        <>
+          {/* A wide table doesn't fit a phone: phones get the cards instead. */}
+          <div className="hidden md:block">
+            <AdminProductsTable products={products} />
+          </div>
+          <div className="md:hidden">
+            <AdminProductsGrid products={products} />
+          </div>
+        </>
       )}
 
       <Pagination currentPage={currentPage} totalPages={totalPages} />
