@@ -240,3 +240,33 @@ describe("clearBarcode", () => {
     });
   });
 });
+
+describe("extra barcodes (VariantBarcode)", () => {
+  const EXTRA = `96${String(stamp).slice(-11)}`;
+
+  it("resolves an extra barcode to its variant", async () => {
+    actAs(staffUser);
+    await db.variantBarcode.create({ data: { variantId: blackVariantId, barcode: EXTRA } });
+    const result = await lookupBarcode({ barcode: EXTRA });
+    expect(result).toMatchObject({ success: true, variant: { variantId: blackVariantId, barcode: EXTRA } });
+  });
+
+  it("refuses to link another variant's extra barcode", async () => {
+    actAs(adminUser);
+    expect(await assignBarcode({ variantId: navyVariantId, barcode: EXTRA })).toMatchObject({
+      success: false,
+      code: "taken",
+    });
+  });
+
+  it("promotes the variant's own extra barcode to its main one", async () => {
+    actAs(adminUser);
+    expect(await assignBarcode({ variantId: blackVariantId, barcode: EXTRA })).toEqual({
+      success: true,
+      barcode: EXTRA,
+    });
+    expect(await db.variantBarcode.count({ where: { barcode: EXTRA } })).toBe(0);
+    const row = await db.productVariant.findUnique({ where: { id: blackVariantId } });
+    expect(row!.barcode).toBe(EXTRA);
+  });
+});

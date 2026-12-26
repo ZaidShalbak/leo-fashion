@@ -55,6 +55,7 @@ export default async function AdminInventoryPage({
           { product: { titleAr: { contains: q, mode: "insensitive" } } },
           { sku: { contains: q, mode: "insensitive" } },
           { barcode: normalizeBarcode(q) },
+          { extraBarcodes: { some: { barcode: normalizeBarcode(q) } } },
         ],
       }
     : {};

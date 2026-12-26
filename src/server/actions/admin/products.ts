@@ -84,10 +84,15 @@ export async function createProduct(input: ProductInput): Promise<CreateProductR
     variants.push({ ...variant, barcode });
   }
   if (seen.size > 0) {
-    const taken = await db.productVariant.findFirst({
-      where: { barcode: { in: [...seen] } },
-      select: { barcode: true },
-    });
+    const taken =
+      (await db.productVariant.findFirst({
+        where: { barcode: { in: [...seen] } },
+        select: { barcode: true },
+      })) ??
+      (await db.variantBarcode.findFirst({
+        where: { barcode: { in: [...seen] } },
+        select: { barcode: true },
+      }));
     if (taken?.barcode) {
       return {
         success: false,

@@ -303,8 +303,9 @@ model ProductVariant {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  cartItems  CartItem[]
-  orderItems OrderItem[]
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  extraBarcodes VariantBarcode[]
 
   @@unique([productId, size, color])
   @@index([productId])
@@ -821,4 +822,19 @@ model TillDay {
   closedBy          User?     @relation("TillClosedBy", fields: [closedByUserId], references: [id], onDelete: SetNull)
   closedAt          DateTime?
   note              String?
+}
+
+// Further barcodes that also mean this variant: the old POS (Hesabate) kept
+// one item per model/colour with every size's tag barcode on it, and doesn't
+// say which tag is which size. Scanning any of them finds the variant.
+// Stored normalized like ProductVariant.barcode; a code is either a
+// variant's main barcode or an extra one, never both on different variants.
+model VariantBarcode {
+  id        String         @id @default(cuid())
+  variantId String
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  barcode   String         @unique
+  createdAt DateTime       @default(now())
+
+  @@index([variantId])
 }
