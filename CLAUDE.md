@@ -1132,3 +1132,11 @@ page), built outside the repo from two Hesabate Excel exports ("أرصدة ال�
   (Hesabate's categories were unreliable); unrecognised brands are left empty. Ids are fixed
   (`chsbp…imp`/`chsbv…imp`) and items whose barcodes are already on the site are skipped, so the
   file can be re-run safely.
+- **Colour swatches, no colour names on the storefront** (follow-up): imported colour names are
+  Hesabate's (J&J's "Navy Blazer"/"Moonbeam", AE's bare codes like "410"), not customer-friendly,
+  so the product page and quick-add show only swatches, never the name (it stays in `aria-label`;
+  the cart, orders and admin still show it). `colorSwatchValue` (`src/lib/colorSwatch.ts`) now
+  knows J&J colour names, Arabic colour words, AE codes by family (first digit: 0 black … 8
+  orange), and finds a known colour inside a longer name; an unknown one is a plain sand tile.
+  Product titles are wrapped in `<bdi>` so an English title starting with a number isn't
+  reordered on `/ar`.

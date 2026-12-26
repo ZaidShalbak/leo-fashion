@@ -251,7 +251,6 @@ export function VariantSelector({
       <div>
         <p className="mb-2.5 text-[15px] font-bold">
           {t("color")}
-          {selectedColor && <span className="text-muted-foreground ms-2 font-normal">{selectedColor}</span>}
         </p>
         <div className="flex flex-wrap gap-3">
           {colors.map((color) => {
@@ -285,13 +284,10 @@ export function VariantSelector({
                       !disabled && "group-hover:scale-110",
                       disabled && "opacity-30"
                     )}
-                    style={swatch ? { backgroundColor: swatch } : undefined}
+                    // A colour with no known shade gets a plain neutral tile:
+                    // colour names are never shown to customers.
+                    style={{ backgroundColor: swatch ?? "var(--color-sand)" }}
                   >
-                    {!swatch && (
-                      <span className="text-foreground/70 text-[9px] font-medium uppercase">
-                        {color.slice(0, 2)}
-                      </span>
-                    )}
                     {disabled && (
                       <span className="bg-border absolute inset-x-[-2px] top-1/2 h-px -rotate-45" />
                     )}
@@ -312,15 +308,6 @@ export function VariantSelector({
                       </motion.span>
                     )}
                   </span>
-                </span>
-                <span
-                  className={cn(
-                    "text-xs transition",
-                    isSelected ? "text-foreground font-medium" : "text-muted-foreground",
-                    disabled && "line-through opacity-50"
-                  )}
-                >
-                  {color}
                 </span>
               </button>
             );
