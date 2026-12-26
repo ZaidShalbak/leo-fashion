@@ -77,7 +77,11 @@ export function ProductDetail({
             </Link>
           )}
           <div className="flex items-start justify-between gap-3">
-            <h1 className="text-xl font-bold sm:text-3xl">{productTitle}</h1>
+            {/* <bdi>: an English title that starts with a number ("12186363 JORBRINK…")
+              would otherwise be reordered by the Arabic page's direction. */}
+            <h1 className="text-xl font-bold sm:text-3xl">
+              <bdi>{productTitle}</bdi>
+            </h1>
             <WishlistButton
               productId={productId}
               initiallyWishlisted={isWishlisted}

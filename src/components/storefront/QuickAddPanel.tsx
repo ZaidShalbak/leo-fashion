@@ -80,7 +80,6 @@ export function QuickAddPanel({
                       : "hover:scale-110 hover:ring-2 hover:ring-primary/50"
                   )}
                   style={swatch ? { backgroundColor: swatch } : undefined}
-                  title={color}
                 >
                   {!swatch && <span className="sr-only">{color}</span>}
                 </button>

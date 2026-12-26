@@ -79,7 +79,7 @@ export function CartLineItem({ item }: { item: CartLineItemData }) {
               href={`/products/${item.product.slug}`}
               className="text-sm font-medium hover:underline"
             >
-              {item.product.title}
+              <bdi>{item.product.title}</bdi>
             </Link>
             <p className="text-muted-foreground text-sm">
               {item.variant.size} / {item.variant.color}

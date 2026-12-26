@@ -135,7 +135,9 @@ export function ProductCard({
                 {product.brand.name}
               </span>
             )}
-            <h3 className="text-sm sm:text-[15px]">{product.title}</h3>
+            <h3 className="text-sm sm:text-[15px]">
+              <bdi>{product.title}</bdi>
+            </h3>
             <div className="flex items-center justify-between gap-2 text-sm sm:text-[15px]">
               <PriceDisplay
                 cents={product.basePriceCents}
