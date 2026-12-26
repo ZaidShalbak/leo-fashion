@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { orderStatusLabels } from "@/lib/orderStatusLabels";
 import type { ComponentType } from "react";
 import {
   AlertTriangleIcon,
@@ -89,6 +90,7 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
     delivered: tStatus("delivered"),
     cancelled: tStatus("cancelled"),
   };
+  const pickupStatusLabels = orderStatusLabels((key) => tStatus(key), "pickup");
 
   const today = businessDateOf(new Date());
   const lowStockWhere = {
@@ -109,6 +111,7 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
         status: true,
         createdAt: true,
         viewedByAdminAt: true,
+        fulfillment: true,
         shippingName: true,
         subtotalCents: true,
         discountCents: true,
@@ -270,7 +273,10 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
                         )}
                       />
                     </span>
-                    <OrderStatusBadge status={order.status} labels={statusLabels} />
+                    <OrderStatusBadge
+                  status={order.status}
+                  labels={order.fulfillment === "pickup" ? pickupStatusLabels : statusLabels}
+                />
                   </Link>
                 </li>
               ))}

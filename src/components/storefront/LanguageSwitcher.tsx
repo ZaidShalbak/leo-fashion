@@ -37,7 +37,7 @@ export function LanguageSwitcher() {
     <div
       role="group"
       aria-label={t("languageSwitcherLabel")}
-      className="inline-flex items-center rounded-md border border-white/20 p-0.5 text-xs text-white/70"
+      className="inline-flex items-center rounded-md border border-border p-0.5 text-xs text-foreground/70"
     >
       {(Object.keys(LOCALE_LABELS) as AppLocale[]).map((code) => (
         <button
@@ -48,8 +48,8 @@ export function LanguageSwitcher() {
           aria-pressed={code === locale}
           className={
             code === locale
-              ? "rounded bg-white px-2 py-1 font-medium text-black"
-              : "rounded px-2 py-1 transition hover:text-white"
+              ? "rounded bg-[#141414] px-2 py-1 font-medium text-white"
+              : "rounded px-2 py-1 transition hover:text-foreground"
           }
         >
           {LOCALE_LABELS[code]}

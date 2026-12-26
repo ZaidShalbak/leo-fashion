@@ -7,6 +7,7 @@ import { imagesForColor } from "@/lib/images";
 import { ProductGallery } from "./ProductGallery";
 import { VariantSelector } from "./VariantSelector";
 import { WishlistButton } from "./WishlistButton";
+import { ProductServiceInfo } from "./ProductServiceInfo";
 
 type ProductImage = { id: string; url: string; altText: string | null; color: string | null };
 type Variant = {
@@ -28,6 +29,8 @@ export function ProductDetail({
   variants,
   cartQuantityByVariant,
   isWishlisted = false,
+  pickupEnabled,
+  shopWhatsApp,
 }: {
   productId: string;
   productTitle: string;
@@ -41,6 +44,8 @@ export function ProductDetail({
   /** Variant id -> quantity already in the cart — see VariantSelector. */
   cartQuantityByVariant?: Record<string, number>;
   isWishlisted?: boolean;
+  pickupEnabled: boolean;
+  shopWhatsApp: string;
 }) {
   // Same initial-selection rule VariantSelector has always used (first
   // in-stock variant, falling back to the first variant at all) — color
@@ -61,18 +66,18 @@ export function ProductDetail({
           than an out-of-range index) whenever the shopper switches color. */}
       <ProductGallery key={selectedColor} images={galleryImages} productTitle={productTitle} />
 
-      <div className="space-y-6">
+      <div className="space-y-6 lg:sticky lg:top-6 lg:self-start">
         <div>
           {brand && (
             <Link
               href={`/brands/${brand.slug}`}
-              className="text-muted-foreground hover:text-foreground text-sm tracking-wide uppercase transition"
+              className="text-muted-foreground hover:text-foreground text-xs tracking-wider uppercase transition"
             >
               {brand.name}
             </Link>
           )}
           <div className="flex items-start justify-between gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{productTitle}</h1>
+            <h1 className="text-xl font-bold sm:text-3xl">{productTitle}</h1>
             <WishlistButton
               productId={productId}
               initiallyWishlisted={isWishlisted}
@@ -91,9 +96,11 @@ export function ProductDetail({
           cartQuantityByVariant={cartQuantityByVariant}
         />
 
+        <ProductServiceInfo productTitle={productTitle} pickupEnabled={pickupEnabled} whatsApp={shopWhatsApp} />
+
         {description && (
           <div className="border-border border-t pt-6">
-            <p className="text-muted-foreground text-sm whitespace-pre-line">{description}</p>
+            <p className="text-muted-foreground text-[15px] leading-relaxed whitespace-pre-line">{description}</p>
           </div>
         )}
       </div>

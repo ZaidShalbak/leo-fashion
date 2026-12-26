@@ -1,17 +1,5 @@
 import { getTranslations } from "next-intl/server";
 
-// Trimmed of the session-specific ?entry=/g_ep= tracking params Google
-// appends when you copy a link from the app — everything before that is
-// the real, stable place URL (confirmed against the store's verified
-// Google Business listing).
-const GOOGLE_MAPS_URL =
-  "https://www.google.com/maps/place/Leo+fashion/@32.4688758,35.2941389,19z/data=!4m14!1m7!3m6!1s0x151cff12fbb26517:0x3c86d81e7f04467e!2sLeo+fashion!8m2!3d32.469002!4d35.2947211!16s%2Fg%2F11hzlmchny!3m5!1s0x151cff12fbb26517:0x3c86d81e7f04467e!8m2!3d32.469002!4d35.2947211!16s%2Fg%2F11hzlmchny";
-
-// Real street/place names (جنين / الشارع العسكري / دوار البطيخة), not UI
-// copy — kept in Arabic on both /en and /ar rather than translated, same
-// as the terms/privacy pages' fixed contact details.
-const ADDRESS_AR = "جنين - الشارع العسكري - دوار البطيخة";
-
 /**
  * Footer "visit us" card — a small illustrated scene of the roundabout
  * next to the store (دوار البطيخة / Al-Batikha roundabout, on الشارع
@@ -23,12 +11,20 @@ const ADDRESS_AR = "جنين - الشارع العسكري - دوار البطي
  * labels are aria-hidden, so the link's accessible name comes from the
  * visible copy below it (store name, address, "get directions").
  */
-export async function StoreLocationCard() {
+export async function StoreLocationCard({
+  address,
+  mapsUrl,
+  hours,
+}: {
+  address: string;
+  mapsUrl: string;
+  hours: string | null;
+}) {
   const t = await getTranslations("Nav");
 
   return (
     <a
-      href={GOOGLE_MAPS_URL}
+      href={mapsUrl}
       target="_blank"
       rel="noopener noreferrer"
       className="group block w-full max-w-sm rounded-lg border border-white/10 bg-white/[3%] p-6 transition hover:border-white/25 hover:bg-white/5"
@@ -168,9 +164,15 @@ export async function StoreLocationCard() {
       <p dir="ltr" className="font-[family-name:var(--font-bebas-neue)] text-2xl tracking-wide text-white">
         Leo Fashion
       </p>
-      <p dir="rtl" className="mb-4 font-[family-name:var(--font-tajawal)] text-sm text-white/55">
-        {ADDRESS_AR}
+      <p dir="rtl" className="font-[family-name:var(--font-tajawal)] text-sm text-white/55">
+        {address}
       </p>
+      {hours && (
+        <p dir="auto" className="mt-1 font-[family-name:var(--font-tajawal)] text-sm text-white/55">
+          {hours}
+        </p>
+      )}
+      <div className="mb-4" />
 
       <span className="flex items-center gap-1.5 border-t border-white/10 pt-3.5 text-[12.5px] font-medium text-white/85">
         <svg

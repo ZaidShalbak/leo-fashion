@@ -13,11 +13,16 @@ import {
 import { getCartQuantityByVariant } from "@/server/actions/cart";
 import { getWishlistedProductIds } from "@/server/actions/wishlist";
 import { HeroCarousel, type HeroSlide } from "@/components/storefront/HeroCarousel";
-import { HomeIntro } from "@/components/storefront/HomeIntro";
-import { CategorySection } from "@/components/storefront/CategorySection";
-import { BrandsSection } from "@/components/storefront/BrandsSection";
-import { BestSellersSection } from "@/components/storefront/BestSellersSection";
-import { NewArrivalsSection } from "@/components/storefront/NewArrivalsSection";
+import { getStoreSettings } from "@/server/settings";
+import { isSaleLive } from "@/lib/sales";
+import {
+  BrandLogos,
+  CategoryStrip,
+  PickupBanner,
+  ProductGridSection,
+  SalePromoBand,
+  TrustRow,
+} from "@/components/storefront/home/HomeSections";
 
 export default async function HomePage() {
   const t = await getTranslations("Home");
@@ -31,6 +36,7 @@ export default async function HomePage() {
     sales,
     cartQuantityByVariant,
     wishlistedProductIds,
+    storeSettings,
   ] = await Promise.all([
     // Admin-managed banners (see /admin/hero-banners) take priority over
     // the collection-derived fallback below. Fetching every *active* row
@@ -60,6 +66,7 @@ export default async function HomePage() {
     db.sale.findMany({ where: { isActive: true } }),
     getCartQuantityByVariant(),
     getWishlistedProductIds(),
+    getStoreSettings(),
   ]);
   const now = new Date();
 
@@ -157,35 +164,43 @@ export default async function HomePage() {
 
   const heroSlides = liveBannerSlides.length > 0 ? liveBannerSlides : collectionSlides;
 
+  const categoryItems = collectionsWithLead.map((collection) => {
+    const leadImage = collection.products[0]?.product.images[0];
+    return {
+      id: collection.id,
+      handle: collection.handle,
+      title: collection.title,
+      imageUrl: leadImage?.url,
+      imageAlt: leadImage?.altText ?? collection.title,
+    };
+  });
+  // The biggest discount among sales running right now, for the promo band.
+  const liveSalePercent = storeSettings.salesPageVisible
+    ? Math.max(0, ...sales.filter((sale) => isSaleLive(sale, now)).map((sale) => sale.percentOff))
+    : 0;
+
   return (
     <>
-      {/* Rendered outside the max-w-6xl/px-4 container below (its direct
-          parent, <main>, has no padding or max-width of its own) so it's
-          naturally full-bleed and sits flush against the header — no
-          breakout margin hack needed, and no vertical gap from the
-          container's py-8/py-10. */}
+      <h1 className="sr-only">{t("title")}</h1>
       {heroSlides.length > 0 && <HeroCarousel slides={heroSlides} />}
-
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
-        <HomeIntro title={t("title")} tagline={t("tagline")} />
-      </div>
-
-      {/* Full-bleed "showcase" bands — outside the max-w-6xl container above,
-          same reasoning as HeroCarousel: each section owns its own
-          full-width ink/paper background rather than sitting inside a
-          padded, width-capped column. */}
-      <CategorySection collections={collectionsWithLead} />
-      <BrandsSection brands={brands} />
-      <BestSellersSection
-        products={bestSellers.slice(0, 6)}
-        cartQuantityByVariant={cartQuantityByVariant}
-        wishlistedProductIds={wishlistedProductIds}
-      />
-      <NewArrivalsSection
+      <CategoryStrip categories={categoryItems} showSale={storeSettings.salesPageVisible} />
+      {storeSettings.pickupEnabled && <PickupBanner />}
+      <ProductGridSection
+        title={t("newArrivals")}
+        viewAllHref="/categories"
         products={products}
         cartQuantityByVariant={cartQuantityByVariant}
         wishlistedProductIds={wishlistedProductIds}
       />
+      {liveSalePercent > 0 && <SalePromoBand percentOff={liveSalePercent} />}
+      <ProductGridSection
+        title={t("bestSellers")}
+        products={bestSellers.slice(0, 4)}
+        cartQuantityByVariant={cartQuantityByVariant}
+        wishlistedProductIds={wishlistedProductIds}
+      />
+      <BrandLogos brands={brands} />
+      <TrustRow pickupEnabled={storeSettings.pickupEnabled} whatsApp={storeSettings.shop.whatsApp} />
     </>
   );
 }

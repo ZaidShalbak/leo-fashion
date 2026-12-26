@@ -20,7 +20,14 @@
     "privacyLink": "سياسة الخصوصية",
     "languageSwitcherLabel": "اللغة",
     "instagramLink": "تابعونا على إنستغرام",
-    "facebookLink": "تابعونا على فيسبوك"
+    "facebookLink": "تابعونا على فيسبوك",
+    "announcement": "استلام مجاني من محلنا في جنين · الدفع عند الاستلام",
+    "announcementNoPickup": "توصيل لكل المناطق · الدفع عند الاستلام",
+    "mainNav": "القائمة الرئيسية",
+    "helpHeading": "مساعدة",
+    "pickupLine": "اطلب أونلاين واستلم مجاناً من جنين",
+    "deliveryLine": "توصيل لكل المناطق والدفع عند الاستلام",
+    "whatsAppUs": "راسلنا على واتساب"
   },
   "SearchBox": {
     "open": "بحث",
@@ -63,7 +70,18 @@
     "placeOrder": "تنفيذ الطلب",
     "confirmPlaceOrderTitle": "هل تريد إتمام هذا الطلب؟",
     "confirmPlaceOrderDescription": "لن يتم تحصيل أي دفعة الآن — سيتم تنفيذ الطلب بالفاتورة أو الدفع عند الاستلام.",
-    "cancel": "إلغاء"
+    "cancel": "إلغاء",
+    "howToReceive": "كيف تريد استلام طلبك؟",
+    "pickupOption": "استلام من المحل في جنين",
+    "pickupOptionNote": "جاهز عادةً خلال {ready, plural, one {ساعة} two {ساعتين} few {# ساعات} other {# ساعة}} · الدفع في المحل",
+    "deliveryOption": "توصيل للبيت",
+    "deliveryOptionNote": "الدفع عند الاستلام · الرسوم حسب المنطقة",
+    "free": "مجاناً",
+    "pickupFrom": "الاستلام من",
+    "pickupHoldNote": "سنراسلك على واتساب عندما يجهز طلبك، ونحتفظ به لك {hold} ساعة.",
+    "pickupPhone": "رقم الواتساب",
+    "pickupPhoneHint": "سنراسل هذا الرقم عندما يجهز طلبك.",
+    "reserveForPickup": "احجز للاستلام"
   },
   "Phone": {
     "countryLabel": "رمز الدولة",
@@ -92,7 +110,10 @@
     "selectDeliveryArea": "اختر منطقة التوصيل",
     "total": "الإجمالي",
     "noPaymentNote": "لا يتم تحصيل أي دفعة هنا — هذا يسجل الطلب للتنفيذ عبر فاتورة أو الدفع عند الاستلام.",
-    "editCart": "تعديل السلة"
+    "editCart": "تعديل السلة",
+    "pickup": "الاستلام من المحل",
+    "free": "مجاناً",
+    "payInShopNote": "لا يتم تحصيل أي مبلغ الآن. تدفع في المحل (نقداً أو بالبطاقة) عند الاستلام."
   },
   "Pagination": {
     "navLabel": "الصفحات",
@@ -143,8 +164,11 @@
       "price-desc": "السعر: من الأعلى إلى الأقل"
     },
     "clearFilters": "مسح التصفية",
-    "filtersButton": "التصفية",
-    "applying": "جارٍ تطبيق التصفية…"
+    "filtersButton": "تصفية",
+    "applying": "جارٍ تطبيق التصفية…",
+    "inStockLabel": "متوفر الآن",
+    "inStockHint": "متوفر للتوصيل أو الاستلام من المحل",
+    "showResults": "عرض النتائج"
   },
   "LoginPage": {
     "title": "تسجيل الدخول",
@@ -227,7 +251,8 @@
     "discountInvalid": "رمز الخصم المطبّق على سلتك لم يعد صالحًا — يرجى إزالته والمحاولة مرة أخرى.",
     "discountRedemptionLimit": "وصل رمز الخصم هذا للتو إلى الحد الأقصى للاستخدام — يرجى إزالته والمحاولة مرة أخرى.",
     "discountAlreadyUsed": "لقد استخدمت هذا الرمز من قبل.",
-    "deliveryZoneInvalid": "يرجى اختيار منطقة توصيل صالحة."
+    "deliveryZoneInvalid": "يرجى اختيار منطقة توصيل صالحة.",
+    "pickupUnavailable": "الاستلام من المحل غير متاح حالياً. اختر التوصيل من فضلك."
   },
   "DiscountActions": {
     "notFound": "هذا الرمز غير موجود.",
@@ -279,7 +304,18 @@
     "continueShopping": "متابعة التسوق",
     "viewMyOrders": "عرض طلباتي",
     "saveOrderHeading": "احفظ هذا الطلب في حساب",
-    "saveOrderSubtext": "أنشئ كلمة مرور لمتابعة حالة هذا الطلب وإتمام عمليات الشراء القادمة بشكل أسرع."
+    "saveOrderSubtext": "أنشئ كلمة مرور لمتابعة حالة هذا الطلب وإتمام عمليات الشراء القادمة بشكل أسرع.",
+    "pickupHeading": "تم حجز طلبك",
+    "pickupSubheading": "نجهّز طلبك الآن. يكون جاهزاً عادةً خلال {ready, plural, one {ساعة} two {ساعتين} few {# ساعات} other {# ساعة}}، وسنراسلك على واتساب، ونحتفظ به لك {hold} ساعة. الدفع في المحل.",
+    "orderNumberLabel": "رقم الطلب",
+    "stepReceived": "وصلنا طلبك",
+    "stepPreparing": "قيد التجهيز",
+    "stepReady": "جاهز للاستلام",
+    "shopHeading": "محل ليو فاشن",
+    "bringOrderNumber": "اذكر اسمك أو رقم الطلب عند الكاشير.",
+    "directions": "الاتجاهات",
+    "whatsAppShop": "راسل المحل",
+    "whatsAppAboutOrder": "مرحباً، بخصوص طلب الاستلام رقم #{number}"
   },
   "Account": {
     "title": "حسابك",
@@ -313,7 +349,9 @@
     "processing": "قيد المعالجة",
     "shipped": "تم الشحن",
     "delivered": "تم التسليم",
-    "cancelled": "ملغى"
+    "cancelled": "ملغى",
+    "pickupShipped": "جاهز للاستلام",
+    "pickupDelivered": "تم الاستلام"
   },
   "OrderDetail": {
     "orderNumber": "الطلب رقم {id}",
@@ -335,7 +373,11 @@
     "cashReceived": "المبلغ المستلم: {amount}",
     "changeGiven": "الباقي: {amount}",
     "customer": "الزبون",
-    "discountPercent": "خصم ({percent}%)"
+    "discountPercent": "خصم ({percent}%)",
+    "pickup": "الاستلام من المحل",
+    "free": "مجاناً",
+    "pickupFromShop": "الاستلام من المحل",
+    "payInShop": "الدفع في المحل عند الاستلام"
   },
   "VariantSelector": {
     "size": "المقاس",
@@ -383,7 +425,8 @@
     "outOfStock": "غير متوفر",
     "lowStock": "{count, plural, zero {لا يوجد سوى كمية محدودة} one {تبقّت قطعة واحدة فقط} two {تبقّت قطعتان فقط} few {تبقّت # قطع فقط} many {تبقّت # قطعة فقط} other {تبقّت # قطعة فقط}}",
     "onSale": "Sale −{percent}%",
-    "colorCount": "{count, plural, zero {# لون} one {لون واحد} two {لونان} few {# ألوان} many {# لونًا} other {# لون}}"
+    "colorCount": "{count, plural, zero {# لون} one {لون واحد} two {لونان} few {# ألوان} many {# لونًا} other {# لون}}",
+    "new": "جديد"
   },
   "HeroCarousel": {
     "previousSlide": "الشريحة السابقة",
@@ -392,7 +435,9 @@
   },
   "Home": {
     "title": "Leo Fashion",
-    "tagline": "أساسيات الخزانة، الملابس الخارجية، وقطع نهاية الأسبوع السهلة — اطلب أونلاين وادفع عند الاستلام أو عبر فاتورة."
+    "tagline": "أساسيات الخزانة، الملابس الخارجية، وقطع نهاية الأسبوع السهلة — اطلب أونلاين وادفع عند الاستلام أو عبر فاتورة.",
+    "newArrivals": "وصل حديثاً",
+    "bestSellers": "الأكثر مبيعاً"
   },
   "CategorySection": {
     "title": "تسوق التشكيلة",
@@ -433,7 +478,13 @@
     "bodyCancelled": "تم إلغاء طلبك. إذا كان لديك أي استفسار، لا تتردد بالتواصل معنا.",
     "greeting": "مرحباً {name}،",
     "trackingNumber": "رقم التتبع: {number}",
-    "thanks": "شكراً لتسوقك من Leo Fashion."
+    "thanks": "شكراً لتسوقك من Leo Fashion.",
+    "subjectShippedPickup": "طلبك رقم {id} جاهز للاستلام",
+    "subjectDeliveredPickup": "تم استلام طلبك رقم {id}",
+    "headingShippedPickup": "طلبك جاهز للاستلام!",
+    "headingDeliveredPickup": "شكراً لاستلام طلبك",
+    "bodyShippedPickup": "طلبك بانتظارك في محلنا في جنين. اذكر اسمك أو رقم الطلب عند الكاشير، والدفع في المحل. نحتفظ به لك 48 ساعة.",
+    "bodyDeliveredPickup": "استلمت طلبك من محلنا. نتمنى أن ينال إعجابك!"
   },
   "OrderStatusTimeline": {
     "heading": "حالة الطلب",
@@ -477,7 +528,8 @@
     "navGroupProducts": "المنتجات",
     "navGroupStore": "المتجر",
     "navGroupManagement": "الإدارة",
-    "adminTag": "لوحة التحكم"
+    "adminTag": "لوحة التحكم",
+    "navShop": "المحل والاستلام"
   },
   "AdminBrands": {
     "metaTitle": "الماركات — الإدارة",
@@ -754,7 +806,13 @@
     "returnDamaged": "تالف، لم يُرجَع للمخزون",
     "refundCash": "تم الاسترداد نقداً",
     "refundCard": "تم الاسترداد إلى البطاقة",
-    "itemCount": "{count, plural, one {قطعة واحدة} two {قطعتان} few {# قطع} many {# قطعة} other {# قطعة}}"
+    "itemCount": "{count, plural, one {قطعة واحدة} two {قطعتان} few {# قطع} many {# قطعة} other {# قطعة}}",
+    "channelPickup": "استلام",
+    "pickupBadge": "استلام من المحل",
+    "pickupOrderTitle": "استلام من المحل",
+    "pickupOrderText": "جهّز القطع جانباً، وراسل الزبون أن طلبه جاهز، ثم غيّر الحالة إلى \"جاهز للاستلام\". عندما يستلم ويدفع، غيّرها إلى \"تم الاستلام\".",
+    "pickupReadyButton": "واتساب: الطلب جاهز",
+    "pickupReadyMessage": "مرحباً {name}، طلبك من ليو فاشن رقم #{number} جاهز للاستلام من محلنا في جنين. نحتفظ به لك {hold} ساعة."
   },
   "AdminDiscountCodes": {
     "metaTitle": "أكواد الخصم — الإدارة",
@@ -1277,5 +1335,65 @@
     "openInventory": "المخزون",
     "soldOut": "نفد",
     "onlyLeft": "{count, plural, one {باقي قطعة واحدة} two {باقي قطعتان} few {باقي # قطع} many {باقي # قطعة} other {باقي # قطعة}}"
+  },
+  "BottomTabBar": {
+    "label": "التنقل الرئيسي",
+    "home": "الرئيسية",
+    "categories": "الأقسام",
+    "search": "البحث",
+    "cart": "السلة",
+    "account": "حسابي"
+  },
+  "ShopDirectory": {
+    "title": "تسوّق",
+    "searchTitle": "البحث",
+    "categories": "الأقسام",
+    "brands": "الماركات",
+    "allBrands": "كل الماركات",
+    "sale": "خصومات"
+  },
+  "HomePage": {
+    "shopByCategory": "تسوّق حسب القسم",
+    "sale": "خصومات",
+    "pickupTitle": "اطلب أونلاين واستلم من المحل",
+    "pickupText": "مجاناً من محلنا في جنين، جاهز عادةً خلال {hours, plural, one {ساعة} two {ساعتين} few {# ساعات} other {# ساعة}}. جرّب القطع وادفع في المحل.",
+    "viewAll": "عرض الكل",
+    "saleKicker": "لفترة محدودة",
+    "saleTitle": "خصم حتى {percent}%",
+    "saleCta": "تسوّق العرض",
+    "shopByBrand": "تسوّق حسب الماركة",
+    "allBrands": "كل الماركات",
+    "trustDeliveryTitle": "توصيل لكل المناطق",
+    "trustDeliveryText": "الدفع عند الاستلام. الرسوم حسب المنطقة.",
+    "trustPickupTitle": "استلام مجاني في جنين",
+    "trustPickupText": "اطلب أونلاين واستلم طلبك من محلنا.",
+    "trustWhatsAppTitle": "عندك سؤال؟",
+    "trustWhatsAppText": "راسلنا على واتساب عن المقاسات أو التوفر أو طلبك."
+  },
+  "ProductService": {
+    "pickupTitle": "استلام مجاني من محلنا في جنين",
+    "pickupText": "جاهز عادةً خلال {ready, plural, one {ساعة} two {ساعتين} few {# ساعات} other {# ساعة}}، ونحتفظ به لك {hold} ساعة، والدفع في المحل.",
+    "deliveryTitle": "توصيل لكل المناطق",
+    "deliveryText": "الدفع عند الاستلام. الرسوم حسب منطقتك وتظهر عند إتمام الطلب.",
+    "exchangeTitle": "التبديل في المحل",
+    "exchangeText": "أحضر القطعة مع الفاتورة إلى المحل لتبديلها.",
+    "askOnWhatsApp": "اسأل عن هذا المنتج",
+    "whatsAppMessage": "مرحباً، عندي سؤال عن: {title}\n{url}"
+  },
+  "AdminShop": {
+    "heading": "المحل والاستلام",
+    "intro": "تظهر هذه التفاصيل على الموقع: في أسفل الصفحات، وفي صفحات المنتجات، وفي طلبات الاستلام.",
+    "pickupLabel": "يمكن للزبائن الاستلام من المحل",
+    "pickupHint": "يضيف خيار \"استلام من المحل في جنين\" عند إتمام الطلب: مجاناً والدفع في المحل.",
+    "address": "عنوان المحل",
+    "hours": "ساعات العمل",
+    "hoursPlaceholder": "مثال: يومياً 9:00–22:00",
+    "whatsApp": "رقم واتساب المحل",
+    "whatsAppHint": "مع رمز الدولة، مثل 972595737545 أو 0595737545.",
+    "mapsUrl": "رابط خرائط جوجل",
+    "mapsUrlHint": "افتح المحل في خرائط جوجل، اضغط مشاركة، والصق الرابط. اتركه فارغاً لإبقاء الرابط الحالي.",
+    "save": "حفظ",
+    "saved": "تم الحفظ.",
+    "invalid": "تحقق من رقم الواتساب ورابط الخريطة."
   }
 }

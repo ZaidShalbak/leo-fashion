@@ -201,21 +201,17 @@ export function VariantSelector({
 
   return (
     <div className="space-y-5" data-slot="variant-selector">
-      <div className="flex items-center gap-2">
-        <PriceDisplay
-          cents={priceCents}
-          compareAtCents={hasVariantOverride ? undefined : (compareAtCents ?? undefined)}
-          className="text-xl font-medium"
-        />
-        {isLowStock && (
-          <span className="bg-destructive rounded-md px-2 py-1 text-xs font-medium text-white">
-            {t("lowStock", { count: matched?.inventoryQuantity ?? 0 })}
-          </span>
-        )}
-      </div>
+      <PriceDisplay
+        cents={priceCents}
+        compareAtCents={hasVariantOverride ? undefined : (compareAtCents ?? undefined)}
+        className="block text-2xl"
+      />
 
       <div>
-        <p className="mb-2 text-sm font-medium">{t("size")}</p>
+        <p className="mb-2.5 text-[15px] font-bold">
+          {t("size")}
+          {selectedSize && <span className="text-muted-foreground ms-2 font-normal">{selectedSize}</span>}
+        </p>
         <div className="flex flex-wrap gap-2">
           {sizes.map((size) => {
             const disabled = !sizeHasAnyStock(size);
@@ -228,7 +224,7 @@ export function VariantSelector({
                 aria-pressed={isSelected}
                 onClick={() => handleSelectSize(size)}
                 className={cn(
-                  "border-input relative min-w-10 rounded-md border px-3 py-1.5 text-sm transition",
+                  "border-border relative flex h-12 min-w-14 items-center justify-center border bg-white px-3 text-[15px] transition",
                   disabled &&
                     "text-muted-foreground cursor-not-allowed line-through opacity-50"
                 )}
@@ -239,11 +235,13 @@ export function VariantSelector({
                 {isSelected && (
                   <motion.span
                     layoutId="size-selected-pill"
-                    className="border-primary bg-primary/5 absolute inset-0 rounded-md border-2"
+                    className="bg-foreground absolute inset-0"
                     transition={{ type: "spring", stiffness: 500, damping: 32 }}
                   />
                 )}
-                <span className="relative">{size}</span>
+                <span dir="ltr" className={cn("relative", isSelected && "font-bold text-white")}>
+                  {size}
+                </span>
               </button>
             );
           })}
@@ -251,7 +249,10 @@ export function VariantSelector({
       </div>
 
       <div>
-        <p className="mb-2 text-sm font-medium">{t("color")}</p>
+        <p className="mb-2.5 text-[15px] font-bold">
+          {t("color")}
+          {selectedColor && <span className="text-muted-foreground ms-2 font-normal">{selectedColor}</span>}
+        </p>
         <div className="flex flex-wrap gap-3">
           {colors.map((color) => {
             const disabled = !colorHasAnyStock(color);
@@ -327,6 +328,15 @@ export function VariantSelector({
         </div>
       </div>
 
+      {isLowStock && (
+        <p className="text-sale text-sm font-bold">
+          {t("lowStock", { count: matched?.inventoryQuantity ?? 0 })}
+        </p>
+      )}
+
+      {/* Phones: the add button sticks to the bottom (above the tab bar)
+          while the product details are on screen. */}
+      <div className="border-border sticky bottom-16 z-30 -mx-4 border-t bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
       <Button
         ref={addButtonRef}
         type="button"
@@ -335,7 +345,7 @@ export function VariantSelector({
         onClick={handleAddToCart}
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={() => setIsHovering(false)}
-        className="w-full overflow-hidden sm:w-auto"
+        className="h-13 w-full overflow-hidden rounded-none text-base font-bold"
       >
         <motion.span
           // Keyed, not wrapped in AnimatePresence — a plain keyed span
@@ -378,6 +388,7 @@ export function VariantSelector({
           )}
         </motion.span>
       </Button>
+      </div>
 
       {feedback && (
         <p

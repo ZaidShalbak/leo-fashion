@@ -1,4 +1,5 @@
-import type { Order, OrderItem, OrderStatus } from "@prisma/client";
+import type { Order, OrderItem } from "@prisma/client";
+import { orderStatusLabels } from "@/lib/orderStatusLabels";
 
 import { calculateTotalCents } from "@/lib/cart-totals";
 import { calculateChangeCents } from "@/lib/pos";
@@ -10,14 +11,6 @@ import { WhatsAppIcon } from "./WhatsAppButton";
 import { formatPriceCents, PriceDisplay } from "./PriceDisplay";
 
 type OrderWithItems = Order & { items: OrderItem[] };
-
-const ORDER_STATUSES: OrderStatus[] = [
-  "pending",
-  "processing",
-  "shipped",
-  "delivered",
-  "cancelled",
-];
 
 /**
  * Shared between the storefront (order confirmation, account order detail
@@ -43,9 +36,8 @@ export function OrderDetail({
 }) {
   const t = getTranslator(locale, "OrderDetail");
   const tStatus = getTranslator(locale, "OrderStatus");
-  const statusLabels = Object.fromEntries(
-    ORDER_STATUSES.map((status) => [status, tStatus(status)])
-  ) as Record<OrderStatus, string>;
+  const statusLabels = orderStatusLabels((key) => tStatus(key), order.fulfillment);
+  const isPickup = order.fulfillment === "pickup";
   const dateLocale = locale === "ar" ? "ar" : "en-US";
   const inStore = order.channel === "in_store";
   const totalCents = calculateTotalCents(
@@ -118,7 +110,12 @@ export function OrderDetail({
               <span>−{formatPriceCents(order.discountCents)}</span>
             </div>
           )}
-          {order.deliveryFeeCents != null && (
+          {isPickup ? (
+            <div className="text-muted-foreground flex justify-between text-sm">
+              <span>{t("pickup")}</span>
+              <span>{t("free")}</span>
+            </div>
+          ) : order.deliveryFeeCents != null && (
             <div className="text-muted-foreground flex justify-between text-sm">
               <span>
                 {t("delivery")}
@@ -162,6 +159,31 @@ export function OrderDetail({
               {t("customer")}: {order.shippingName || "—"}
               {order.shippingPhone && <span dir="ltr"> · {order.shippingPhone}</span>}
             </p>
+          )}
+        </div>
+      ) : isPickup ? (
+        <div className="space-y-1 text-sm">
+          <p className="mb-2 font-medium">{t("pickupFromShop")}</p>
+          <p className="text-muted-foreground">
+            {order.shippingName}
+            {order.shippingPhone && (
+              <>
+                {" · "}
+                <span dir="ltr">{order.shippingPhone}</span>
+              </>
+            )}
+          </p>
+          <p className="text-muted-foreground">{t("payInShop")}</p>
+          {showWhatsAppButton && order.shippingPhone && (
+            <a
+              href={buildWhatsAppUrl(order.shippingPhone)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted-foreground hover:text-foreground mt-2 inline-flex items-center gap-1.5 text-sm"
+            >
+              <WhatsAppIcon className="size-4 text-[#25D366]" />
+              {t("contactOnWhatsApp")}
+            </a>
           )}
         </div>
       ) : (

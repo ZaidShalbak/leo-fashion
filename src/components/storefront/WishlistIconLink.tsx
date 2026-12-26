@@ -20,7 +20,7 @@ export function WishlistIconLink({ itemCount }: { itemCount: number }) {
     <Link
       href="/account#wishlist"
       aria-label={itemCount > 0 ? t("headerLabelWithCount", { count: itemCount }) : t("headerLabel")}
-      className="relative flex size-9 items-center justify-center text-white/70 transition hover:text-white"
+      className="relative flex size-11 items-center justify-center text-foreground/80 transition hover:text-foreground"
     >
       <motion.span
         key={itemCount}

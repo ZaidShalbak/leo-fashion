@@ -30,7 +30,7 @@ export function PriceDisplay({
     // e-commerce sites use, so this is a plain LTR "island" inside an RTL
     // page rather than something that should mirror.
     <span className={className} dir="ltr">
-      <span className="font-medium">{formatPriceCents(cents)}</span>
+      <span className={hasDiscount ? "text-sale font-bold" : "font-bold"}>{formatPriceCents(cents)}</span>
       {hasDiscount && (
         <span className="text-muted-foreground ms-2 line-through">
           {formatPriceCents(compareAtCents)}

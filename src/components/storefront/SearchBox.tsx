@@ -25,7 +25,16 @@ const DEBOUNCE_MS = 300;
  * here are an addition on top of the product results, not a replacement
  * for them.
  */
-export function SearchBox({ alwaysOpen = false }: { alwaysOpen?: boolean } = {}) {
+export function SearchBox({
+  alwaysOpen = false,
+  inline = false,
+  autoFocus = false,
+}: {
+  alwaysOpen?: boolean;
+  /** Results render in the page flow (the /search page) instead of a dropdown. */
+  inline?: boolean;
+  autoFocus?: boolean;
+} = {}) {
   const t = useTranslations("SearchBox");
   const [open, setOpen] = useState(alwaysOpen);
   const [query, setQuery] = useState("");
@@ -40,8 +49,8 @@ export function SearchBox({ alwaysOpen = false }: { alwaysOpen?: boolean } = {})
     // alwaysOpen renders the input pre-expanded on every page load — it's
     // not a just-opened state, so it shouldn't steal focus the way
     // clicking the icon-toggle open does.
-    if (open && !alwaysOpen) inputRef.current?.focus();
-  }, [open, alwaysOpen]);
+    if (open && (!alwaysOpen || autoFocus)) inputRef.current?.focus();
+  }, [open, alwaysOpen, autoFocus]);
 
   // Wrapped in useCallback (rather than a plain function) so the
   // outside-click/Escape effect below can list it as a dependency without
@@ -56,7 +65,7 @@ export function SearchBox({ alwaysOpen = false }: { alwaysOpen?: boolean } = {})
   }, [alwaysOpen]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || inline) return;
 
     function handlePointerDown(event: MouseEvent) {
       if (!containerRef.current?.contains(event.target as Node)) close();
@@ -71,7 +80,7 @@ export function SearchBox({ alwaysOpen = false }: { alwaysOpen?: boolean } = {})
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, close]);
+  }, [open, close, inline]);
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -108,24 +117,25 @@ export function SearchBox({ alwaysOpen = false }: { alwaysOpen?: boolean } = {})
     <div ref={containerRef} className={alwaysOpen ? "relative w-full" : "relative"}>
       {open ? (
         <div
-          className={`flex h-9 items-center gap-1.5 rounded-md border border-white/20 px-2 ${alwaysOpen ? "w-full" : ""}`}
+          className={`flex h-11 items-center gap-2 rounded-full bg-[#F1EEE8] px-4 ${alwaysOpen ? "w-full" : ""}`}
         >
-          <SearchIcon className="size-4 shrink-0 text-white/70" />
+          <SearchIcon className="text-muted-foreground size-4 shrink-0" />
           <input
             ref={inputRef}
-            type="text"
+            type="search"
+            enterKeyHint="search"
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
             placeholder={t("placeholder")}
             aria-label={t("placeholder")}
-            className={`bg-transparent text-sm text-white outline-none placeholder:text-white/50 ${alwaysOpen ? "w-full" : "w-32 sm:w-48"}`}
+            className={`text-foreground placeholder:text-muted-foreground bg-transparent text-base outline-none sm:text-sm ${alwaysOpen ? "w-full" : "w-32 sm:w-48"}`}
           />
           {!alwaysOpen && (
             <button
               type="button"
               onClick={close}
               aria-label={t("close")}
-              className="shrink-0 text-white/70 transition hover:text-white"
+              className="text-muted-foreground hover:text-foreground shrink-0 transition"
             >
               <XIcon className="size-4" />
             </button>
@@ -136,7 +146,7 @@ export function SearchBox({ alwaysOpen = false }: { alwaysOpen?: boolean } = {})
           type="button"
           onClick={() => setOpen(true)}
           aria-label={t("open")}
-          className="flex size-9 items-center justify-center text-white/70 transition hover:text-white"
+          className="text-foreground/80 hover:text-foreground flex size-11 items-center justify-center transition"
         >
           <SearchIcon className="size-5" />
         </button>
@@ -153,7 +163,11 @@ export function SearchBox({ alwaysOpen = false }: { alwaysOpen?: boolean } = {})
           // positioning relative to the viewport instead of the icon.
           // `sm:` and up reverts to the icon-anchored dropdown, where a
           // 320px panel always has room.
-          className={`border-border bg-background fixed inset-x-4 top-16 z-20 max-h-96 overflow-auto rounded-md border py-1 text-sm shadow-md sm:absolute sm:inset-x-auto sm:top-full sm:mt-1 sm:max-w-[calc(100vw-2rem)] ${alwaysOpen ? "sm:start-0 sm:w-full sm:max-w-md" : "sm:end-0 sm:w-80"}`}
+          className={
+            inline
+              ? "mt-3 py-1 text-base"
+              : `border-border bg-background fixed inset-x-4 top-16 z-20 max-h-96 overflow-auto rounded-md border py-1 text-sm shadow-md sm:absolute sm:inset-x-auto sm:top-full sm:mt-1 sm:max-w-[calc(100vw-2rem)] ${alwaysOpen ? "sm:start-0 sm:w-full sm:max-w-md" : "sm:end-0 sm:w-80"}`
+          }
         >
           {/* !hasSearched, not isPending && !hasSearched — showPanel already
               guarantees a non-empty query, and there's a debounce-sized gap

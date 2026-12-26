@@ -3,6 +3,12 @@ import "server-only";
 import type { User } from "@prisma/client";
 
 import { db } from "@/server/db";
+import {
+  DEFAULT_SHOP_ADDRESS,
+  DEFAULT_SHOP_MAPS_URL,
+  DEFAULT_SHOP_WHATSAPP,
+  type ShopInfo,
+} from "@/lib/shop";
 
 export const STORE_SETTINGS_ID = "singleton";
 
@@ -10,12 +16,30 @@ export type StoreSettings = {
   salesPageVisible: boolean;
   posMaxStaffDiscountPercent: number;
   posReturnWindowDays: number;
+  pickupEnabled: boolean;
+  /** Shop details with the built-in defaults already filled in. */
+  shop: ShopInfo;
+  /** The raw admin-entered values (null = using the default), for the settings form. */
+  shopOverrides: {
+    address: string | null;
+    hours: string | null;
+    whatsApp: string | null;
+    mapsUrl: string | null;
+  };
 };
 
 const DEFAULT_SETTINGS: StoreSettings = {
   salesPageVisible: true,
   posMaxStaffDiscountPercent: 20,
   posReturnWindowDays: 14,
+  pickupEnabled: true,
+  shop: {
+    address: DEFAULT_SHOP_ADDRESS,
+    hours: null,
+    whatsApp: DEFAULT_SHOP_WHATSAPP,
+    mapsUrl: DEFAULT_SHOP_MAPS_URL,
+  },
+  shopOverrides: { address: null, hours: null, whatsApp: null, mapsUrl: null },
 };
 
 /**
@@ -37,6 +61,19 @@ export async function getStoreSettings(): Promise<StoreSettings> {
         salesPageVisible: row.salesPageVisible,
         posMaxStaffDiscountPercent: row.posMaxStaffDiscountPercent,
         posReturnWindowDays: row.posReturnWindowDays,
+        pickupEnabled: row.pickupEnabled,
+        shop: {
+          address: row.shopAddress || DEFAULT_SHOP_ADDRESS,
+          hours: row.shopHours || null,
+          whatsApp: row.shopWhatsApp || DEFAULT_SHOP_WHATSAPP,
+          mapsUrl: row.shopMapsUrl || DEFAULT_SHOP_MAPS_URL,
+        },
+        shopOverrides: {
+          address: row.shopAddress,
+          hours: row.shopHours,
+          whatsApp: row.shopWhatsApp,
+          mapsUrl: row.shopMapsUrl,
+        },
       }
     : DEFAULT_SETTINGS;
 }

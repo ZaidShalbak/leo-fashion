@@ -50,9 +50,11 @@ export type FilterSidebarProps = {
 export function FilterSidebar(props: FilterSidebarProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const t = useTranslations("FilterSidebar");
-  // Slides in from the leading edge — physical left in LTR, physical
-  // right in RTL — since shadcn's Sheet only knows physical sides.
-  const isRtl = useLocale() === "ar";
+  const searchParams = useSearchParams();
+  const activeCount = ["category", "brand", "color", "size", "minPrice", "inStock"].reduce(
+    (n, key) => n + (searchParams.get(key) ? 1 : 0),
+    0
+  );
 
   return (
     <>
@@ -60,22 +62,74 @@ export function FilterSidebar(props: FilterSidebarProps) {
         <FilterControls {...props} />
       </aside>
 
+      {/* Phones/tablets: Filter button + quick size chips; the full panel
+          slides up from the bottom, within thumb reach. */}
       <div className="lg:hidden">
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-          <SheetTrigger asChild>
-            <Button variant="outline" size="sm">
-              <FilterIcon className="size-4" />
-              {t("filtersButton")}
-            </Button>
-          </SheetTrigger>
-          <SheetContent side={isRtl ? "right" : "left"} className="overflow-y-auto p-4">
+          <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none]">
+            <SheetTrigger asChild>
+              <button
+                type="button"
+                className="border-foreground bg-foreground flex h-10 shrink-0 items-center gap-1.5 border px-4 text-sm font-bold text-white"
+              >
+                <FilterIcon className="size-4" aria-hidden="true" />
+                {t("filtersButton")}
+                {activeCount > 0 && <span className="text-white/75">({activeCount})</span>}
+              </button>
+            </SheetTrigger>
+            <QuickSizeChips sizes={props.sizes} />
+          </div>
+          <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-2xl p-5 pb-0">
             <SheetHeader className="p-0">
-              <SheetTitle>{t("filtersButton")}</SheetTitle>
+              <SheetTitle className="text-lg">{t("filtersButton")}</SheetTitle>
             </SheetHeader>
-            <FilterControls {...props} onNavigate={() => setSheetOpen(false)} />
+            <FilterControls {...props} sizeFirst onDone={() => setSheetOpen(false)} />
           </SheetContent>
         </Sheet>
       </div>
+    </>
+  );
+}
+
+function SizeButton({ size, on, onClick, tall = false }: { size: string; on: boolean; onClick: () => void; tall?: boolean }) {
+  return (
+    <button
+      type="button"
+      dir="ltr"
+      aria-pressed={on}
+      onClick={onClick}
+      className={`flex ${tall ? "h-11" : "h-10"} min-w-12 shrink-0 items-center justify-center border px-3 text-sm ${
+        on ? "border-foreground bg-foreground font-bold text-white" : "border-border bg-white"
+      }`}
+    >
+      {size}
+    </button>
+  );
+}
+
+/** One-tap size filter next to the Filter button on phones. */
+function QuickSizeChips({ sizes }: { sizes: string[] }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [, startTransition] = useTransition();
+  const selected = (searchParams.get("size") ?? "").split(",").filter(Boolean);
+
+  function toggle(size: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    const next = selected.includes(size) ? selected.filter((s) => s !== size) : [...selected, size];
+    if (next.length > 0) params.set("size", next.join(","));
+    else params.delete("size");
+    params.delete("page");
+    const query = params.toString();
+    startTransition(() => router.push(query ? `${pathname}?${query}` : pathname, { scroll: false }));
+  }
+
+  return (
+    <>
+      {sizes.map((size) => (
+        <SizeButton key={size} size={size} on={selected.includes(size)} onClick={() => toggle(size)} />
+      ))}
     </>
   );
 }
@@ -86,8 +140,9 @@ function FilterControls({
   sizes,
   colors,
   priceBounds,
-  onNavigate,
-}: FilterSidebarProps & { onNavigate?: () => void }) {
+  sizeFirst = false,
+  onDone,
+}: FilterSidebarProps & { sizeFirst?: boolean; onDone?: () => void }) {
   const t = useTranslations("FilterSidebar");
   const router = useRouter();
   const pathname = usePathname();
@@ -123,8 +178,7 @@ function FilterControls({
     params.delete("page");
     const query = params.toString();
     startTransition(() => {
-      router.push(query ? `${pathname}?${query}` : pathname);
-      onNavigate?.();
+      router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
     });
   }
 
@@ -168,6 +222,16 @@ function FilterControls({
   const selectedColors = getList("color");
   const selectedSizes = getList("size");
   const currentSort = searchParams.get("sort") ?? "newest";
+  const inStockOnly = searchParams.get("inStock") === "1";
+
+  function setInStock(on: boolean) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (on) params.set("inStock", "1");
+    else params.delete("inStock");
+    params.delete("page");
+    const query = params.toString();
+    startTransition(() => router.push(query ? `${pathname}?${query}` : pathname, { scroll: false }));
+  }
 
   const boundsMinDollars = priceBounds.min / 100;
   const boundsMaxDollars = priceBounds.max / 100;
@@ -180,19 +244,36 @@ function FilterControls({
     selectedColors.length > 0 ||
     selectedSizes.length > 0 ||
     urlMinPrice !== null ||
-    urlMaxPrice !== null;
+    urlMaxPrice !== null ||
+    inStockOnly;
 
   function clearFilters() {
     const params = new URLSearchParams(searchParams.toString());
-    for (const key of ["category", "brand", "color", "size", "minPrice", "maxPrice", "page"]) {
+    for (const key of ["category", "brand", "color", "size", "minPrice", "maxPrice", "inStock", "page"]) {
       params.delete(key);
     }
     const query = params.toString();
     startTransition(() => {
-      router.push(query ? `${pathname}?${query}` : pathname);
-      onNavigate?.();
+      router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
     });
   }
+
+  // Size is what shoppers filter by most, so on phones it comes first.
+  const sizeSection = sizes.length > 0 && (
+    <FilterSection heading={t("sizeHeading")} defaultOpen>
+      <div className="flex flex-wrap gap-2">
+        {sizes.map((size) => (
+          <SizeButton
+            key={size}
+            size={size}
+            tall
+            on={selectedSizes.includes(size)}
+            onClick={() => toggleValue("size", size)}
+          />
+        ))}
+      </div>
+    </FilterSection>
+  );
 
   return (
     // Tighter than before (space-y-4, not -6) since each FilterSection
@@ -220,6 +301,22 @@ function FilterControls({
           {t("clearFilters")}
         </Button>
       )}
+
+      {sizeFirst && sizeSection}
+
+      <label className="border-border flex cursor-pointer items-center justify-between gap-3 border-b pb-4">
+        <span>
+          <span className="block text-sm font-medium">{t("inStockLabel")}</span>
+          <span className="text-muted-foreground block text-xs">{t("inStockHint")}</span>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          checked={inStockOnly}
+          onChange={(e) => setInStock(e.target.checked)}
+          className="bg-border checked:bg-shop relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full transition before:absolute before:start-0.5 before:top-0.5 before:size-5 before:rounded-full before:bg-white before:transition checked:before:translate-x-5 rtl:checked:before:-translate-x-5"
+        />
+      </label>
 
       {categories && categories.length > 0 && (
         // Whichever of Category/Brand is this page's *only* scoped-out
@@ -257,14 +354,7 @@ function FilterControls({
         />
       </FilterSection>
 
-      <FilterSection heading={t("sizeHeading")}>
-        <FacetGroup
-          idPrefix="size"
-          options={sizes.map((s) => ({ value: s, label: s }))}
-          selected={selectedSizes}
-          onToggle={(value) => toggleValue("size", value)}
-        />
-      </FilterSection>
+      {!sizeFirst && sizeSection}
 
       {priceBounds.max > priceBounds.min && (
         <FilterSection heading={t("priceHeading")}>
@@ -284,6 +374,14 @@ function FilterControls({
             onCommit={commitPriceRange}
           />
         </FilterSection>
+      )}
+
+      {onDone && (
+        <div className="sticky bottom-0 -mx-5 bg-white px-5 py-4">
+          <button type="button" onClick={onDone} className="bg-foreground h-12 w-full text-base font-bold text-white">
+            {t("showResults")}
+          </button>
+        </div>
       )}
 
       {isPending && (

@@ -74,6 +74,7 @@ const NAV_GROUPS: readonly {
       { href: "/admin/discount-codes", labelKey: "navDiscountCodes", icon: "discountCodes" },
       { href: "/admin/sales", labelKey: "navSales", icon: "sales" },
       { href: "/admin/delivery-zones", labelKey: "navDeliveryAreas", icon: "delivery" },
+      { href: "/admin/shop", labelKey: "navShop", icon: "shop" },
     ],
   },
   {

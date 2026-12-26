@@ -1,9 +1,7 @@
 import { useTranslations } from "next-intl";
 
-// Store's WhatsApp contact number, wa.me deep-link format (country code, no
-// leading +/00/spaces). Currently the store owner's own number for testing —
-// swap for the real store number before this ships for real.
-const WHATSAPP_NUMBER = "972595737545";
+// The number comes from the store settings (see getStoreSettings),
+// defaulting to DEFAULT_SHOP_WHATSAPP in src/lib/shop.ts.
 
 // Exported for reuse by the admin order detail page's contact button
 // (see OrderDetail.tsx's showWhatsAppButton prop) — same glyph, no reason
@@ -25,12 +23,12 @@ export function WhatsAppIcon({ className }: { className?: string }) {
  * colors — deliberate call from the store owner: this button should read
  * as "this is WhatsApp" at a glance rather than blend into the site chrome.
  */
-export function WhatsAppButton() {
+export function WhatsAppButton({ number }: { number: string }) {
   const t = useTranslations("WhatsAppButton");
 
   return (
     <a
-      href={`https://wa.me/${WHATSAPP_NUMBER}`}
+      href={`https://wa.me/${number}`}
       target="_blank"
       rel="noopener noreferrer"
       aria-label={t("label")}
@@ -38,7 +36,9 @@ export function WhatsAppButton() {
       // StorefrontLayout) — this button is fixed near the bottom of the
       // viewport, so it visually overlaps the footer, and z-40 was losing
       // to the footer's opaque z-50 background.
-      className="fixed bottom-4 end-4 z-[60] flex size-14 items-center justify-center rounded-full border-2 border-white/30 bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:border-white/50 sm:bottom-6 sm:end-6"
+      // Desktop/tablet only: on phones the bottom tab bar owns that corner,
+      // and the product page and footer carry their own WhatsApp links.
+      className="fixed bottom-4 end-4 z-[60] hidden size-14 items-center justify-center rounded-full border-2 border-white/30 bg-[#25D366] text-white shadow-lg transition hover:scale-105 hover:border-white/50 sm:bottom-6 sm:end-6 sm:flex print:hidden"
     >
       <WhatsAppIcon className="size-6" />
     </a>

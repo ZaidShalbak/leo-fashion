@@ -23,6 +23,8 @@ import { NavMegaMenu } from "@/components/storefront/NavMegaMenu";
 import { CategoriesMenuGrid, type CategoryMenuItem } from "@/components/storefront/CategoriesMenuGrid";
 import { BrandsMenuGrid, type BrandMenuItem } from "@/components/storefront/BrandsMenuGrid";
 import { StoreLocationCard } from "@/components/storefront/StoreLocationCard";
+import { BottomTabBar } from "@/components/storefront/BottomTabBar";
+import { MobileHeaderSearch } from "@/components/storefront/MobileHeaderSearch";
 
 /** Takes the already-resolved user rather than calling getCurrentUser()
  * itself — that call is real work (a Supabase Auth check plus a DB
@@ -120,35 +122,19 @@ export default async function StorefrontLayout({
     itemCountLabel: tBrands("itemCount", { count: brand._count.products }),
   }));
 
+  const announcement = storeSettings.pickupEnabled ? t("announcement") : t("announcementNoPickup");
+
   return (
     <ConfirmDialogProvider>
-    <div className="flex min-h-full flex-col">
-      {/* Tajawal is now the sitewide default font for Arabic (see the
-          html[dir="rtl"] rule in globals.css), so this header no longer
-          needs its own font-family override — the extra size/weight bump
-          on the nav links just below is still deliberate, though. */}
-      <header className="relative z-50 border-b border-white/10 bg-[#0a0a0a]">
-        <div className="mx-auto max-w-6xl px-4">
-          {/* Row 1: logo (start) — always-visible search + language switcher
-              (desktop/tablet, end) — mobile's own icon row (small screens
-              only, unchanged from before this redesign). */}
-          <div className="flex items-center justify-between gap-4 py-4">
-            <Link href="/" aria-label={t("brandName")} dir="ltr">
-              <LeoFashionLogo variant="mark" className="h-7 w-auto text-white" />
-            </Link>
-
-            <div className="hidden flex-1 items-center justify-end gap-5 sm:flex">
-              <div className="w-full max-w-md">
-                <SearchBox alwaysOpen />
-              </div>
-              <LanguageSwitcher />
-            </div>
-
-            <div className="flex items-center gap-1 sm:hidden">
-              <SearchBox />
-              {user && <WishlistIconLink itemCount={wishlistItemCount} />}
-              <CartIconLink itemCount={cartItemCount} />
-              <LanguageSwitcher />
+    {/* pb-16 on phones leaves room for the fixed BottomTabBar. */}
+    <div className="store-theme flex min-h-full flex-col pb-16 sm:pb-0">
+      <header className="border-border relative z-50 border-b bg-white print:hidden">
+        <div className="bg-brand px-4 py-2 text-center text-xs text-white sm:text-[13px]">{announcement}</div>
+        <div className="mx-auto max-w-7xl px-2 sm:px-6">
+          {/* Phones: menu + language (start), centred logo, wishlist + cart (end),
+              then a full-width search pill. */}
+          <div className="relative flex h-14 items-center justify-between sm:hidden">
+            <div className="flex items-center">
               <MobileNav
                 collections={collections}
                 isSignedIn={Boolean(user)}
@@ -157,15 +143,28 @@ export default async function StorefrontLayout({
                 salesPageVisible={storeSettings.salesPageVisible}
               />
             </div>
+            <Link
+              href="/"
+              aria-label={t("brandName")}
+              dir="ltr"
+              className="text-brand absolute start-1/2 -translate-x-1/2 rtl:translate-x-1/2"
+            >
+              <LeoFashionLogo variant="mark" className="h-7 w-auto" />
+            </Link>
+            <div className="flex items-center gap-1">
+              <LanguageSwitcher />
+              {user && <WishlistIconLink itemCount={wishlistItemCount} />}
+              <CartIconLink itemCount={cartItemCount} />
+            </div>
           </div>
+          <MobileHeaderSearch />
 
-          {/* Row 2: Categories/Brands mega-menu triggers (start) — cart +
-              account (end). Desktop/tablet only; MobileNav's hamburger
-              panel covers the same navigation on small screens. The
-              size/weight bump below is scoped to the actual trigger/link
-              text only, not the icon-based controls beside it. */}
-          <div className="hidden items-center justify-between gap-5 border-t border-white/10 py-3 text-sm rtl:gap-6 sm:flex">
-            <nav className="flex items-center gap-5 rtl:gap-6">
+          {/* Tablet/desktop: one row. */}
+          <div className="hidden h-[72px] items-center gap-6 sm:flex">
+            <Link href="/" aria-label={t("brandName")} dir="ltr" className="text-brand shrink-0">
+              <LeoFashionLogo variant="mark" className="h-8 w-auto" />
+            </Link>
+            <nav aria-label={t("mainNav")} className="flex items-center gap-5 rtl:gap-6">
               <NavMegaMenu label={t("categories")}>
                 <CategoriesMenuGrid categories={categoryMenuItems} />
               </NavMegaMenu>
@@ -173,13 +172,16 @@ export default async function StorefrontLayout({
                 <BrandsMenuGrid brands={brandMenuItems} />
               </NavMegaMenu>
               {storeSettings.salesPageVisible && (
-                <Link href="/sale" className="font-medium text-red-400 transition hover:text-red-300">
+                <Link href="/sale" className="text-sale text-[15px] font-medium transition hover:opacity-80 rtl:text-base">
                   {t("sale")}
                 </Link>
               )}
             </nav>
-
-            <div className="flex items-center gap-5 rtl:gap-6">
+            <div className="flex flex-1 items-center justify-end gap-2">
+              <div className="w-full max-w-xs lg:max-w-sm">
+                <SearchBox alwaysOpen />
+              </div>
+              <LanguageSwitcher />
               {user && <WishlistIconLink itemCount={wishlistItemCount} />}
               <CartIconLink itemCount={cartItemCount} />
               {user ? (
@@ -187,7 +189,7 @@ export default async function StorefrontLayout({
               ) : (
                 <Link
                   href="/login"
-                  className="text-white/70 transition hover:text-white rtl:text-base rtl:font-medium"
+                  className="text-foreground/80 hover:text-foreground px-2 text-[15px] font-medium transition"
                 >
                   {t("signIn")}
                 </Link>
@@ -197,47 +199,53 @@ export default async function StorefrontLayout({
         </div>
       </header>
       <main className="flex-1">{children}</main>
-      {/* z-50 on both header and footer (matching, not just "above the
-          overlay") is deliberate: FilterBar's loading overlay is a
-          fixed inset-0 at a lower z-index, meant to cover only the main
-          content area. Rather than measuring header/footer heights to
-          geometrically exclude them, this leans on both already having
-          solid black backgrounds — stacking them above the overlay just
-          hides it behind their opaque bg, no coordinates needed. */}
-      <footer className="relative z-50 border-t border-white/10 bg-[#0a0a0a] py-14 text-sm text-white/70">
-        <div className="mx-auto max-w-4xl px-4">
-          {/* Mobile: everything stacks in one centered column. sm: and up:
-              two even columns — the location card on its own on the start
-              side, brand/social/legal on the end side — mirroring
-              correctly under RTL via plain DOM order (CSS Grid is
-              direction-aware, same reasoning already used for the
-              product-detail/checkout grids) rather than any explicit
-              start/end utility on the grid itself. */}
-          <div className="grid grid-cols-1 items-start gap-12 text-center sm:grid-cols-2 sm:gap-16 sm:text-start">
-            <div className="flex justify-center sm:justify-start">
-              <StoreLocationCard />
-            </div>
-
+      {/* z-50 on both header and footer is deliberate: FilterBar's loading
+          overlay is a fixed inset-0 at a lower z-index, meant to cover only
+          the main content area; the opaque header/footer sit above it. */}
+      <footer className="relative z-50 bg-[#141414] py-14 text-sm text-white/75 print:hidden">
+        <div className="mx-auto max-w-6xl px-4">
+          <div className="grid grid-cols-1 items-start gap-12 text-center sm:grid-cols-2 sm:text-start lg:grid-cols-3">
             <div className="flex flex-col items-center sm:items-start">
-              <LeoFashionLogo variant="full" className="mb-6 h-24 w-auto text-white" />
+              <LeoFashionLogo variant="full" className="mb-6 h-20 w-auto text-white" />
               <p className="mb-8 max-w-sm">{t("footer")}</p>
               <p className="mb-3 text-xs font-medium tracking-[0.1em] text-white/45 uppercase">
                 {t("followUs")}
               </p>
               <SocialLinks />
-              <div className="mt-8 flex flex-col items-center gap-2 text-xs sm:items-start">
-                <Link href="/terms" className="underline-offset-2 hover:text-white hover:underline">
-                  {t("termsLink")}
-                </Link>
-                <Link href="/privacy" className="underline-offset-2 hover:text-white hover:underline">
-                  {t("privacyLink")}
-                </Link>
-              </div>
+            </div>
+
+            <div className="flex flex-col items-center gap-2 sm:items-start">
+              <p className="mb-2 font-bold text-white">{t("helpHeading")}</p>
+              {storeSettings.pickupEnabled && <p>{t("pickupLine")}</p>}
+              <p>{t("deliveryLine")}</p>
+              <a
+                href={`https://wa.me/${storeSettings.shop.whatsApp}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline-offset-2 hover:text-white hover:underline"
+              >
+                {t("whatsAppUs")}
+              </a>
+              <Link href="/terms" className="underline-offset-2 hover:text-white hover:underline">
+                {t("termsLink")}
+              </Link>
+              <Link href="/privacy" className="underline-offset-2 hover:text-white hover:underline">
+                {t("privacyLink")}
+              </Link>
+            </div>
+
+            <div className="flex justify-center sm:col-span-2 sm:justify-start lg:col-span-1">
+              <StoreLocationCard
+                address={storeSettings.shop.address}
+                mapsUrl={storeSettings.shop.mapsUrl}
+                hours={storeSettings.shop.hours}
+              />
             </div>
           </div>
         </div>
       </footer>
-      <WhatsAppButton />
+      <WhatsAppButton number={storeSettings.shop.whatsApp} />
+      <BottomTabBar cartItemCount={cartItemCount} isSignedIn={Boolean(user)} />
     </div>
     </ConfirmDialogProvider>
   );
