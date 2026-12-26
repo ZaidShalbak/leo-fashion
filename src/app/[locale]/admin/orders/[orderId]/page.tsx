@@ -5,6 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { db } from "@/server/db";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
+import { buildWhatsAppUrl } from "@/lib/whatsapp";
+import { PICKUP_HOLD_HOURS } from "@/lib/shop";
 import { OrderDetail } from "@/components/storefront/OrderDetail";
 import { OrderStatusTimeline } from "@/components/storefront/OrderStatusTimeline";
 import { OrderStatusControl } from "@/components/admin/OrderStatusControl";
@@ -70,6 +72,34 @@ export default async function AdminOrderDetailPage({
         )}
       </p>
 
+      {order.fulfillment === "pickup" && (
+        // Pickup: staff tell the customer on WhatsApp when it's on the
+        // counter, then mark it "ready for pickup" below.
+        <div className="mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+          <div>
+            <p className="font-bold text-emerald-900">{t("pickupOrderTitle")}</p>
+            <p className="text-sm text-emerald-900/80">{t("pickupOrderText")}</p>
+          </div>
+          {order.shippingPhone && order.status !== "delivered" && order.status !== "cancelled" && (
+            <a
+              href={buildWhatsAppUrl(
+                order.shippingPhone,
+                t("pickupReadyMessage", {
+                  name: order.shippingName,
+                  number: order.id.slice(-8).toUpperCase(),
+                  hold: PICKUP_HOLD_HOURS,
+                })
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#25D366] px-4 font-bold text-white"
+            >
+              {t("pickupReadyButton")}
+            </a>
+          )}
+        </div>
+      )}
+
       {order.channel === "in_store" ? (
         // Completed at the counter: there's no fulfillment to track.
         <div className="max-w-2xl">
@@ -83,6 +113,7 @@ export default async function AdminOrderDetailPage({
             orderId={order.id}
             currentStatus={order.status}
             currentTrackingNumber={order.trackingNumber}
+            fulfillment={order.fulfillment}
           />
         </div>
       )}

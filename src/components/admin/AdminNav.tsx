@@ -43,6 +43,7 @@ const ICONS = {
   discountCodes: PercentIcon,
   sales: BadgePercentIcon,
   delivery: TruckIcon,
+  shop: StoreIcon,
   analytics: ChartColumnIcon,
   staff: UsersIcon,
 } as const;

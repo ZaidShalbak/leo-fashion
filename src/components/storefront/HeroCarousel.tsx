@@ -82,7 +82,7 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
       onBlur={() => setIsPaused(false)}
       aria-roledescription="carousel"
     >
-      <div className="relative aspect-[16/9] sm:aspect-[21/9]">
+      <div className="relative aspect-[4/3] sm:aspect-[21/9]">
         <AnimatePresence initial={false}>
           <motion.div
             key={slide.id}
@@ -114,20 +114,20 @@ export function HeroCarousel({ slides }: { slides: HeroSlide[] }) {
                       a pure-image banner (baked-in text, nothing set here)
                       shows completely clean, no gradient darkening it for
                       no reason. */}
-                  <div className="from-foreground/70 absolute inset-0 bg-gradient-to-t via-transparent to-transparent" />
-                  <div className="absolute inset-x-0 bottom-0 space-y-1 p-5 sm:p-8">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/10 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 space-y-2 p-5 pb-8 sm:p-10 sm:pb-12">
                     {slide.title && (
-                      <h2 className="text-background text-xl font-semibold tracking-tight sm:text-3xl">
+                      <h2 className="text-3xl leading-tight font-extrabold text-white sm:text-5xl">
                         {slide.title}
                       </h2>
                     )}
                     {slide.description && (
-                      <p className="text-background/90 max-w-md text-sm sm:text-base">
+                      <p className="max-w-md text-sm text-white/90 sm:text-lg">
                         {slide.description}
                       </p>
                     )}
                     {slide.ctaLabel && (
-                      <span className="bg-background text-foreground mt-2 inline-block rounded-md px-3 py-1.5 text-xs font-medium sm:text-sm">
+                      <span className="text-foreground mt-2 inline-block bg-white px-6 py-3 text-sm font-bold sm:px-9 sm:text-base">
                         {slide.ctaLabel}
                       </span>
                     )}

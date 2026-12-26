@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { orderStatusLabels } from "@/lib/orderStatusLabels";
 import { getTranslations } from "next-intl/server";
 import type { OrderStatus } from "@prisma/client";
 
@@ -39,6 +40,7 @@ export default async function AccountPage(props: PageProps<"/[locale]/account">)
   const statusLabels = Object.fromEntries(
     ORDER_STATUSES.map((status) => [status, tStatus(status)])
   ) as Record<OrderStatus, string>;
+  const pickupStatusLabels = orderStatusLabels((key) => tStatus(key), "pickup");
   const dateLocale = locale === "ar" ? "ar" : "en-US";
 
   const [orders, wishlistItemsRaw, sales] = await Promise.all([
@@ -124,7 +126,10 @@ export default async function AccountPage(props: PageProps<"/[locale]/account">)
                         )
                       )}
                     </span>
-                    <OrderStatusBadge status={order.status} labels={statusLabels} />
+                    <OrderStatusBadge
+                      status={order.status}
+                      labels={order.fulfillment === "pickup" ? pickupStatusLabels : statusLabels}
+                    />
                   </div>
                 </Link>
               </li>

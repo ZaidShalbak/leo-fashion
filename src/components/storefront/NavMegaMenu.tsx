@@ -93,7 +93,7 @@ export function NavMegaMenu({
         type="button"
         onClick={() => (open ? closeNow() : openNow())}
         aria-expanded={open}
-        className="flex items-center gap-1 text-white/70 transition hover:text-white rtl:text-base rtl:font-medium"
+        className="flex items-center gap-1 text-foreground/80 transition hover:text-foreground text-[15px] font-medium rtl:text-base"
       >
         {label}
         <ChevronDownIcon

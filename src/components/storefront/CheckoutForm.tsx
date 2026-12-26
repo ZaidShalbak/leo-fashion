@@ -13,6 +13,8 @@ import { useConfirm } from "@/components/providers/ConfirmDialogProvider";
 import { formatPriceCents } from "./PriceDisplay";
 import { PhoneInput } from "./PhoneInput";
 import { RollingText } from "./RollingText";
+import { StoreIcon, TruckIcon } from "lucide-react";
+import { PICKUP_HOLD_HOURS, PICKUP_READY_HOURS } from "@/lib/shop";
 
 type SavedAddress = {
   id: string;
@@ -29,6 +31,7 @@ type SavedAddress = {
 };
 
 export type DeliveryZoneOption = { id: string; name: string; feeCents: number };
+export type FulfillmentChoice = "delivery" | "pickup";
 
 export function CheckoutForm({
   isSignedIn,
@@ -37,6 +40,10 @@ export function CheckoutForm({
   zones,
   selectedZoneId,
   onZoneChange,
+  pickupEnabled,
+  fulfillment,
+  onFulfillmentChange,
+  shop,
 }: {
   /** A guest has no user.email to fall back on, so checkout needs to ask
    * for one directly — see order.ts's guestEmail handling. */
@@ -51,7 +58,12 @@ export function CheckoutForm({
   // picker.
   selectedZoneId: string;
   onZoneChange: (zoneId: string) => void;
+  pickupEnabled: boolean;
+  fulfillment: FulfillmentChoice;
+  onFulfillmentChange: (choice: FulfillmentChoice) => void;
+  shop: { address: string; hours: string | null };
 }) {
+  const isPickup = fulfillment === "pickup";
   const t = useTranslations("CheckoutForm");
   const confirm = useConfirm();
   const defaultAddress =
@@ -68,7 +80,9 @@ export function CheckoutForm({
     const formData = new FormData(event.currentTarget);
 
     let address: PlaceOrderInput["address"];
-    if (selected === "new") {
+    if (isPickup) {
+      address = undefined;
+    } else if (selected === "new") {
       address = {
         newAddress: {
           fullName: String(formData.get("fullName") ?? ""),
@@ -96,13 +110,20 @@ export function CheckoutForm({
     if (!confirmed) return;
 
     startTransition(async () => {
-      const result = await placeOrder({
-        address,
-        items,
-        notes,
-        guestEmail,
-        deliveryZoneId: selectedZoneId,
-      });
+      const result = await placeOrder(
+        isPickup
+          ? {
+              fulfillment: "pickup",
+              pickupContact: {
+                fullName: String(formData.get("pickupName") ?? ""),
+                phone: String(formData.get("pickupPhone") ?? ""),
+              },
+              items,
+              notes,
+              guestEmail,
+            }
+          : { fulfillment: "delivery", address, items, notes, guestEmail, deliveryZoneId: selectedZoneId }
+      );
       // On success the action redirects and never resolves here.
       if (!result.success) setError(result.error);
     });
@@ -110,6 +131,47 @@ export function CheckoutForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {pickupEnabled && (
+        <fieldset className="space-y-2.5">
+          <legend className="mb-2.5 text-base font-bold">{t("howToReceive")}</legend>
+          {(
+            [
+              { value: "pickup", Icon: StoreIcon, title: t("pickupOption"), note: t("pickupOptionNote", { ready: PICKUP_READY_HOURS }), price: t("free") },
+              { value: "delivery", Icon: TruckIcon, title: t("deliveryOption"), note: t("deliveryOptionNote"), price: null },
+            ] as const
+          ).map(({ value, Icon, title, note, price }) => (
+            <label
+              key={value}
+              className="border-border has-[:checked]:border-foreground flex cursor-pointer items-center gap-3 border-2 bg-white p-4 has-[:checked]:shadow-[inset_0_0_0_1px_var(--foreground)]"
+            >
+              <input
+                type="radio"
+                name="fulfillment"
+                value={value}
+                checked={fulfillment === value}
+                onChange={() => onFulfillmentChange(value)}
+                className="accent-foreground size-4"
+              />
+              <Icon className={`size-5 shrink-0 ${value === "pickup" ? "text-shop" : ""}`} aria-hidden="true" />
+              <span className="flex-1">
+                <span className="block text-[15px] font-bold">{title}</span>
+                <span className="text-muted-foreground block text-[13px]">{note}</span>
+              </span>
+              {price && <span className="text-shop text-sm font-bold">{price}</span>}
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      {isPickup && (
+        <div className="bg-shop-soft space-y-1 p-4 text-sm">
+          <p className="text-shop font-bold">{t("pickupFrom")}</p>
+          <p dir="auto">{shop.address}</p>
+          {shop.hours && <p dir="auto" className="text-muted-foreground">{shop.hours}</p>}
+          <p className="text-muted-foreground">{t("pickupHoldNote", { hold: PICKUP_HOLD_HOURS })}</p>
+        </div>
+      )}
+
       {!isSignedIn && (
         <div className="space-y-1.5">
           <Label htmlFor="guestEmail">{t("email")}</Label>
@@ -117,13 +179,29 @@ export function CheckoutForm({
         </div>
       )}
 
+      {isPickup && (
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="pickupName">{t("fullName")}</Label>
+            <Input id="pickupName" name="pickupName" required autoComplete="name" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="pickupPhone">{t("pickupPhone")}</Label>
+            <PhoneInput id="pickupPhone" name="pickupPhone" required />
+            <p className="text-muted-foreground text-xs">{t("pickupPhoneHint")}</p>
+          </div>
+        </div>
+      )}
+
+      {!isPickup && (
+      <>
       {addresses.length > 0 && (
         <div className="space-y-2">
           <p className="text-sm font-medium">{t("shippingAddress")}</p>
           {addresses.map((addr) => (
             <label
               key={addr.id}
-              className="border-input has-[:checked]:border-primary flex cursor-pointer items-start gap-3 rounded-md border p-3 text-sm"
+              className="border-border has-[:checked]:border-foreground flex cursor-pointer bg-white items-start gap-3 rounded-md border p-3 text-sm"
             >
               <input
                 type="radio"
@@ -145,7 +223,7 @@ export function CheckoutForm({
               </span>
             </label>
           ))}
-          <label className="border-input has-[:checked]:border-primary flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm">
+          <label className="border-border has-[:checked]:border-foreground flex cursor-pointer bg-white items-center gap-3 rounded-md border p-3 text-sm">
             <input
               type="radio"
               name="addressChoice"
@@ -192,7 +270,7 @@ export function CheckoutForm({
         {zones.map((zone) => (
           <label
             key={zone.id}
-            className="border-input has-[:checked]:border-primary flex cursor-pointer items-center justify-between gap-3 rounded-md border p-3 text-sm"
+            className="border-border has-[:checked]:border-foreground flex cursor-pointer bg-white items-center justify-between gap-3 rounded-md border p-3 text-sm"
           >
             <span className="flex items-center gap-3">
               <input
@@ -215,6 +293,9 @@ export function CheckoutForm({
         )}
       </div>
 
+      </>
+      )}
+
       {/* Order-level, independent of the address mode above — always
           rendered regardless of whether "selected" is a saved address or
           "new". See the checkout-notes migration/comment in schema.prisma
@@ -233,7 +314,7 @@ export function CheckoutForm({
       <Button
         type="submit"
         size="lg"
-        className="w-full"
+        className="h-13 w-full rounded-none text-base font-bold"
         disabled={isPending}
         onMouseEnter={() => setIsHovering(true)}
         onMouseLeave={() => setIsHovering(false)}
@@ -241,7 +322,7 @@ export function CheckoutForm({
         {isPending ? (
           t("placingOrder")
         ) : (
-          <RollingText active={isHovering}>{t("placeOrder")}</RollingText>
+          <RollingText active={isHovering}>{isPickup ? t("reserveForPickup") : t("placeOrder")}</RollingText>
         )}
       </Button>
     </form>

@@ -26,7 +26,7 @@ export function CartIconLink({ itemCount }: { itemCount: number }) {
       href="/cart"
       data-cart-icon-target
       aria-label={itemCount > 0 ? t("labelWithCount", { count: itemCount }) : t("label")}
-      className="relative flex size-9 items-center justify-center text-white/70 transition hover:text-white"
+      className="relative flex size-11 items-center justify-center text-foreground/80 transition hover:text-foreground"
     >
       <motion.span
         // Keyed by count, same trick as the badge below — a plain keyed

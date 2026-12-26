@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_SHOP_ADDRESS, DEFAULT_SHOP_MAPS_URL, DEFAULT_SHOP_WHATSAPP } from "@/lib/shop";
 
 vi.mock("server-only", () => ({}));
 const findUnique = vi.hoisted(() => vi.fn());
@@ -25,6 +26,37 @@ describe("getPosMaxDiscountPercent", () => {
       salesPageVisible: true,
       posMaxStaffDiscountPercent: 20,
       posReturnWindowDays: 14,
+      pickupEnabled: true,
+      shop: {
+        address: DEFAULT_SHOP_ADDRESS,
+        hours: null,
+        whatsApp: DEFAULT_SHOP_WHATSAPP,
+        mapsUrl: DEFAULT_SHOP_MAPS_URL,
+      },
+      shopOverrides: { address: null, hours: null, whatsApp: null, mapsUrl: null },
+    });
+  });
+});
+
+describe("shop details", () => {
+  it("uses the saved values and falls back to the defaults for blank ones", async () => {
+    findUnique.mockResolvedValue({
+      salesPageVisible: true,
+      posMaxStaffDiscountPercent: 20,
+      posReturnWindowDays: 14,
+      pickupEnabled: false,
+      shopAddress: "Jenin, Main St",
+      shopHours: null,
+      shopWhatsApp: "972599123456",
+      shopMapsUrl: null,
+    });
+    const settings = await getStoreSettings();
+    expect(settings.pickupEnabled).toBe(false);
+    expect(settings.shop).toEqual({
+      address: "Jenin, Main St",
+      hours: null,
+      whatsApp: "972599123456",
+      mapsUrl: DEFAULT_SHOP_MAPS_URL,
     });
   });
 });

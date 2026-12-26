@@ -30,7 +30,7 @@ export function ProductGallery({
 
   if (!active) {
     return (
-      <div className="bg-muted aspect-[4/5] w-full rounded-lg" aria-hidden />
+      <div className="bg-sand -mx-4 aspect-[3/4] sm:mx-0 sm:aspect-[4/5]" aria-hidden />
     );
   }
 
@@ -65,15 +65,66 @@ export function ProductGallery({
     else if (event.key === "ArrowLeft") showPrev();
   }
 
+  function handleSwipeScroll(event: React.UIEvent<HTMLDivElement>) {
+    const el = event.currentTarget;
+    // scrollLeft is negative in RTL, hence Math.abs.
+    const index = Math.round(Math.abs(el.scrollLeft) / el.clientWidth);
+    if (index !== activeIndex && index >= 0 && index < images.length) setActiveIndex(index);
+  }
+
   return (
     <div data-slot="product-gallery">
+      {/* Phones: full-width photos you swipe through, tap to zoom. */}
+      <div className="-mx-4 sm:hidden">
+        <div
+          onScroll={handleSwipeScroll}
+          className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]"
+        >
+          {images.map((image, index) => (
+            <button
+              key={image.id}
+              type="button"
+              onClick={() => {
+                setActiveIndex(index);
+                setZoomOpen(true);
+              }}
+              aria-label={t("zoomImage")}
+              className="bg-sand relative aspect-[3/4] w-full shrink-0 snap-center"
+            >
+              <Image
+                src={image.url}
+                alt={image.altText ?? productTitle}
+                fill
+                priority={index === 0}
+                sizes="100vw"
+                className="object-cover"
+              />
+            </button>
+          ))}
+        </div>
+        {images.length > 1 && (
+          <div className="mt-2.5 flex justify-center gap-1.5" aria-hidden="true">
+            {images.map((image, index) => (
+              <span
+                key={image.id}
+                className={cn(
+                  "h-1.5 rounded-full transition-all",
+                  index === activeIndex ? "bg-foreground w-5" : "bg-border w-1.5"
+                )}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="hidden sm:block">
       <button
         type="button"
         onClick={() => setZoomOpen(true)}
         onMouseMove={handleHoverMove}
         onMouseLeave={() => setHoverOrigin(null)}
         aria-label={t("zoomImage")}
-        className="bg-muted group relative aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-lg"
+        className="bg-sand group relative aspect-[4/5] w-full cursor-zoom-in overflow-hidden"
       >
         <Image
           src={active.url}
@@ -105,7 +156,7 @@ export function ProductGallery({
               aria-label={t("showImage", { index: index + 1, total: images.length })}
               aria-current={index === activeIndex}
               className={cn(
-                "bg-muted relative h-16 w-16 overflow-hidden rounded-md ring-offset-2 transition",
+                "bg-sand relative h-20 w-16 overflow-hidden ring-offset-2 transition",
                 index === activeIndex
                   ? "ring-ring ring-2"
                   : "opacity-70 hover:opacity-100"
@@ -122,6 +173,7 @@ export function ProductGallery({
           ))}
         </div>
       )}
+      </div>
 
       <Dialog open={zoomOpen} onOpenChange={setZoomOpen}>
         <DialogContent

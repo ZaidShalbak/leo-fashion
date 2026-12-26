@@ -3,6 +3,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import { getCurrentUser } from "@/server/auth";
 import { db } from "@/server/db";
+import { getStoreSettings } from "@/server/settings";
 import { getCurrentCart } from "@/server/actions/cart";
 import { redirect } from "@/i18n/navigation";
 import { CheckoutClient } from "@/components/storefront/CheckoutClient";
@@ -46,7 +47,10 @@ export default async function CheckoutPage() {
     redirect({ href: "/cart", locale });
   }
 
-  const sales = await db.sale.findMany({ where: { isActive: true } });
+  const [sales, storeSettings] = await Promise.all([
+    db.sale.findMany({ where: { isActive: true } }),
+    getStoreSettings(),
+  ]);
   const now = new Date();
   // Same per-line sale-adjusted price computation as the cart page, reused
   // for both the subtotal and each summary line so they can't disagree.
@@ -83,10 +87,10 @@ export default async function CheckoutPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1 className="text-xl font-semibold tracking-tight">{t("title")}</h1>
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
+      <h1 className="text-2xl font-extrabold sm:text-3xl">{t("title")}</h1>
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_320px]">
+      <div className="mt-6 grid gap-8 lg:mt-8 lg:grid-cols-[1fr_360px] lg:gap-12">
         <CheckoutClient
           isSignedIn={Boolean(user)}
           addresses={addresses}
@@ -111,6 +115,8 @@ export default async function CheckoutPage() {
           subtotalCents={subtotalCents}
           discountCents={discountCents}
           discountCode={cart?.appliedDiscountCode ?? null}
+          pickupEnabled={storeSettings.pickupEnabled}
+          shop={{ address: storeSettings.shop.address, hours: storeSettings.shop.hours }}
         />
       </div>
     </div>

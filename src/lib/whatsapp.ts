@@ -13,7 +13,7 @@
  * prefix, so a properly country-coded number (e.g. "+970595737545")
  * already works correctly today.
  */
-export function buildWhatsAppUrl(phone: string): string {
+export function buildWhatsAppUrl(phone: string, text?: string): string {
   const digits = phone.replace(/\D/g, "").replace(/^00/, "");
-  return `https://wa.me/${digits}`;
+  return text ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : `https://wa.me/${digits}`;
 }

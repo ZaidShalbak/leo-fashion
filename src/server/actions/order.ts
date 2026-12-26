@@ -7,6 +7,7 @@ import type { Prisma } from "@prisma/client";
 
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth";
+import { getStoreSettings } from "@/server/settings";
 import { getCurrentCart } from "@/server/actions/cart";
 import { sendAdminNewOrderEmail } from "@/server/email";
 import { placeOrderSchema, type PlaceOrderInput } from "@/lib/validators/order";
@@ -77,7 +78,15 @@ export async function placeOrder(
   // guest has no address book to reference, and CheckoutForm never
   // offers this shape to a signed-out visitor, but a tampered submission
   // could still send one.
-  if (!user && "savedAddressId" in parsed.data.address) {
+  const isPickup = parsed.data.fulfillment === "pickup";
+
+  // Pickup is a store setting; a tampered or stale checkout page could
+  // still send it after the owner switched it off.
+  if (isPickup && !(await getStoreSettings()).pickupEnabled) {
+    return { success: false, error: t("pickupUnavailable") };
+  }
+
+  if (!isPickup && !user && parsed.data.address && "savedAddressId" in parsed.data.address) {
     return { success: false, error: t("invalidCheckoutDetails") };
   }
 
@@ -95,7 +104,21 @@ export async function placeOrder(
   };
   let newAddressToSave: Prisma.AddressCreateWithoutUserInput | null = null;
 
-  if ("savedAddressId" in parsed.data.address) {
+  if (isPickup) {
+    // No address: the customer collects from the shop. Same empty-string
+    // convention in_store sales use for the required shipping columns.
+    const contact = parsed.data.pickupContact!;
+    shipping = {
+      shippingName: contact.fullName,
+      shippingLine1: "",
+      shippingLine2: null,
+      shippingCity: "",
+      shippingState: null,
+      shippingPostalCode: null,
+      shippingCountry: null,
+      shippingPhone: contact.phone,
+    };
+  } else if ("savedAddressId" in parsed.data.address!) {
     // Guaranteed non-null here — the tampered-guest-submission case was
     // already rejected above.
     const saved = await db.address.findUnique({
@@ -115,7 +138,7 @@ export async function placeOrder(
       shippingPhone: saved.phone,
     };
   } else {
-    const a = parsed.data.address.newAddress;
+    const a = parsed.data.address!.newAddress;
     shipping = {
       shippingName: a.fullName,
       shippingLine1: a.line1,
@@ -260,11 +283,16 @@ export async function placeOrder(
       // an admin has deactivated (or deleted) since the checkout page
       // loaded can no longer be selected, even if the client still sends
       // its id.
-      const deliveryZone = await tx.deliveryZone.findUnique({
-        where: { id: parsed.data.deliveryZoneId },
-      });
-      if (!deliveryZone || !deliveryZone.isActive) {
-        throw new OrderPlacementError(t("deliveryZoneInvalid"));
+      // Pickup has no zone and no fee.
+      let deliveryZone: { id: string; name: string; feeCents: number } | null = null;
+      if (!isPickup) {
+        const zone = await tx.deliveryZone.findUnique({
+          where: { id: parsed.data.deliveryZoneId! },
+        });
+        if (!zone || !zone.isActive) {
+          throw new OrderPlacementError(t("deliveryZoneInvalid"));
+        }
+        deliveryZone = zone;
       }
 
       if (newAddressToSave) {
@@ -286,9 +314,10 @@ export async function placeOrder(
             discountCents,
             discountCodeSnapshot,
             discountPercentSnapshot,
-            deliveryZoneId: deliveryZone.id,
-            deliveryZoneNameSnapshot: deliveryZone.name,
-            deliveryFeeCents: deliveryZone.feeCents,
+            fulfillment: isPickup ? "pickup" : "delivery",
+            deliveryZoneId: deliveryZone?.id ?? null,
+            deliveryZoneNameSnapshot: deliveryZone?.name ?? null,
+            deliveryFeeCents: deliveryZone?.feeCents ?? 0,
             localeSnapshot: locale,
             notes: parsed.data.notes ?? null,
             ...shipping,

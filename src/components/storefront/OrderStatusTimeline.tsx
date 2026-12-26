@@ -12,6 +12,7 @@ import { buildOrderStatusTimeline } from "@/lib/orderTimeline";
 import { getTranslator } from "@/i18n/getTranslator";
 import type { AppLocale } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { orderStatusLabelKey } from "@/lib/orderStatusLabels";
 
 const HAPPY_PATH: OrderStatus[] = ["pending", "processing", "shipped", "delivered"];
 
@@ -48,7 +49,7 @@ export async function OrderStatusTimeline({
   order,
   locale = "en",
 }: {
-  order: Pick<Order, "id" | "status" | "createdAt">;
+  order: Pick<Order, "id" | "status" | "createdAt" | "fulfillment">;
   locale?: AppLocale;
 }) {
   const auditRows = await db.auditLog.findMany({
@@ -126,7 +127,7 @@ export async function OrderStatusTimeline({
               </div>
               <div className={cn("pb-6", isLast && "pb-0")}>
                 <p className={cn("text-sm", !node.reached && "text-muted-foreground")}>
-                  {tStatus(node.status)}
+                  {tStatus(orderStatusLabelKey(node.status, order.fulfillment))}
                 </p>
                 <p className="text-muted-foreground text-xs">
                   {node.at

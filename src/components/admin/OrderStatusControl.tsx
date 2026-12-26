@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
+import { orderStatusLabels } from "@/lib/orderStatusLabels";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,25 +17,23 @@ import {
 } from "@/components/ui/select";
 import { updateOrderStatus } from "@/server/actions/admin/orders";
 import { ORDER_STATUS_TRANSITIONS, type OrderStatus } from "@/lib/validators/order";
+import type { FulfillmentMethod } from "@prisma/client";
 
 export function OrderStatusControl({
   orderId,
   currentStatus,
   currentTrackingNumber,
+  fulfillment = "delivery",
 }: {
   orderId: string;
   currentStatus: OrderStatus;
   currentTrackingNumber: string | null;
+  fulfillment?: FulfillmentMethod;
 }) {
   const t = useTranslations("AdminOrders");
   const tStatus = useTranslations("OrderStatus");
-  const STATUS_LABEL: Record<OrderStatus, string> = {
-    pending: tStatus("pending"),
-    processing: tStatus("processing"),
-    shipped: tStatus("shipped"),
-    delivered: tStatus("delivered"),
-    cancelled: tStatus("cancelled"),
-  };
+  // Pickup orders read "shipped" as ready for pickup, "delivered" as collected.
+  const STATUS_LABEL = orderStatusLabels((key) => tStatus(key), fulfillment);
   const nextOptions = ORDER_STATUS_TRANSITIONS[currentStatus];
   const [status, setStatus] = useState<OrderStatus>(currentStatus);
   const [trackingNumber, setTrackingNumber] = useState(currentTrackingNumber ?? "");
@@ -86,7 +86,8 @@ export function OrderStatusControl({
         )}
       </div>
 
-      {(status === "shipped" || currentStatus === "shipped" || currentStatus === "delivered") && (
+      {fulfillment === "delivery" &&
+        (status === "shipped" || currentStatus === "shipped" || currentStatus === "delivered") && (
         <div className="space-y-1.5">
           <Label htmlFor="trackingNumber">{t("trackingNumberLabel")}</Label>
           <Input

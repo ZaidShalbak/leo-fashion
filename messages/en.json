@@ -20,7 +20,14 @@
     "privacyLink": "Privacy Policy",
     "languageSwitcherLabel": "Language",
     "instagramLink": "Follow us on Instagram",
-    "facebookLink": "Follow us on Facebook"
+    "facebookLink": "Follow us on Facebook",
+    "announcement": "Free pickup from our shop in Jenin · Pay on delivery",
+    "announcementNoPickup": "Delivery to every area · Pay on delivery",
+    "mainNav": "Main",
+    "helpHeading": "Help",
+    "pickupLine": "Order online, pick up free in Jenin",
+    "deliveryLine": "Delivery to every area, pay on delivery",
+    "whatsAppUs": "Message us on WhatsApp"
   },
   "SearchBox": {
     "open": "Search",
@@ -63,7 +70,18 @@
     "placeOrder": "Place order",
     "confirmPlaceOrderTitle": "Place this order?",
     "confirmPlaceOrderDescription": "No payment is collected now — this places the order for invoice/pay-on-delivery fulfillment.",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "howToReceive": "How would you like to get your order?",
+    "pickupOption": "Pick up from the shop in Jenin",
+    "pickupOptionNote": "Usually ready within {ready} hours · pay in the shop",
+    "deliveryOption": "Home delivery",
+    "deliveryOptionNote": "Pay on delivery · fee depends on your area",
+    "free": "Free",
+    "pickupFrom": "Pick up from",
+    "pickupHoldNote": "We'll message you on WhatsApp when it's ready and keep it for {hold} hours.",
+    "pickupPhone": "WhatsApp number",
+    "pickupPhoneHint": "We'll message this number when your order is ready.",
+    "reserveForPickup": "Reserve for pickup"
   },
   "Phone": {
     "countryLabel": "Country code",
@@ -92,7 +110,10 @@
     "selectDeliveryArea": "Select a delivery area",
     "total": "Total",
     "noPaymentNote": "No payment is collected here — this places the order for invoice/pay-on-delivery fulfillment.",
-    "editCart": "Edit cart"
+    "editCart": "Edit cart",
+    "pickup": "Pickup from the shop",
+    "free": "Free",
+    "payInShopNote": "Nothing is charged now. You pay in the shop (cash or card) when you collect it."
   },
   "Pagination": {
     "navLabel": "Pagination",
@@ -143,8 +164,11 @@
       "price-desc": "Price: high to low"
     },
     "clearFilters": "Clear filters",
-    "filtersButton": "Filters",
-    "applying": "Applying filters…"
+    "filtersButton": "Filter",
+    "applying": "Applying filters…",
+    "inStockLabel": "Available now",
+    "inStockHint": "In stock for delivery or pickup",
+    "showResults": "Show results"
   },
   "LoginPage": {
     "title": "Sign in",
@@ -227,7 +251,8 @@
     "discountInvalid": "The discount code applied to your cart is no longer valid — please remove it and try again.",
     "discountRedemptionLimit": "That discount code just reached its redemption limit — please remove it and try again.",
     "discountAlreadyUsed": "You've already used this discount code.",
-    "deliveryZoneInvalid": "Please select a valid delivery area."
+    "deliveryZoneInvalid": "Please select a valid delivery area.",
+    "pickupUnavailable": "Pickup from the shop isn't available right now. Please choose delivery."
   },
   "DiscountActions": {
     "notFound": "That code doesn't exist.",
@@ -279,7 +304,18 @@
     "continueShopping": "Continue shopping",
     "viewMyOrders": "View my orders",
     "saveOrderHeading": "Save this order to an account",
-    "saveOrderSubtext": "Create a password to track this order's status and check out faster next time."
+    "saveOrderSubtext": "Create a password to track this order's status and check out faster next time.",
+    "pickupHeading": "Your order is reserved",
+    "pickupSubheading": "We're getting it ready. It's usually ready within {ready} hours, we'll message you on WhatsApp, and we keep it for {hold} hours. You pay in the shop.",
+    "orderNumberLabel": "Order number",
+    "stepReceived": "Received",
+    "stepPreparing": "Preparing",
+    "stepReady": "Ready for pickup",
+    "shopHeading": "Leo Fashion shop",
+    "bringOrderNumber": "Give your name or order number at the counter.",
+    "directions": "Directions",
+    "whatsAppShop": "Message the shop",
+    "whatsAppAboutOrder": "Hi, about my pickup order #{number}"
   },
   "Account": {
     "title": "Your account",
@@ -313,7 +349,9 @@
     "processing": "Processing",
     "shipped": "Shipped",
     "delivered": "Delivered",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "pickupShipped": "Ready for pickup",
+    "pickupDelivered": "Collected"
   },
   "OrderDetail": {
     "orderNumber": "Order #{id}",
@@ -335,7 +373,11 @@
     "cashReceived": "Cash received: {amount}",
     "changeGiven": "change: {amount}",
     "customer": "Customer",
-    "discountPercent": "Discount ({percent}%)"
+    "discountPercent": "Discount ({percent}%)",
+    "pickup": "Pickup from the shop",
+    "free": "Free",
+    "pickupFromShop": "Pickup from the shop",
+    "payInShop": "Paid in the shop when collected"
   },
   "VariantSelector": {
     "size": "Size",
@@ -383,7 +425,8 @@
     "outOfStock": "Out of stock",
     "lowStock": "Only {count} left",
     "onSale": "Sale −{percent}%",
-    "colorCount": "{count, plural, one {# color} other {# colors}}"
+    "colorCount": "{count, plural, one {# color} other {# colors}}",
+    "new": "New"
   },
   "HeroCarousel": {
     "previousSlide": "Previous slide",
@@ -392,7 +435,9 @@
   },
   "Home": {
     "title": "Leo Fashion",
-    "tagline": "Wardrobe staples, outerwear, and easy weekend pieces — order online, pay on delivery or by invoice."
+    "tagline": "Wardrobe staples, outerwear, and easy weekend pieces — order online, pay on delivery or by invoice.",
+    "newArrivals": "New arrivals",
+    "bestSellers": "Best sellers"
   },
   "CategorySection": {
     "title": "Shop the range",
@@ -433,7 +478,13 @@
     "bodyCancelled": "Your order has been cancelled. If you have any questions, please get in touch.",
     "greeting": "Hi {name},",
     "trackingNumber": "Tracking number: {number}",
-    "thanks": "Thank you for shopping with Leo Fashion."
+    "thanks": "Thank you for shopping with Leo Fashion.",
+    "subjectShippedPickup": "Your order {id} is ready for pickup",
+    "subjectDeliveredPickup": "You collected order {id}",
+    "headingShippedPickup": "Your order is ready for pickup!",
+    "headingDeliveredPickup": "Thanks for picking up your order",
+    "bodyShippedPickup": "Your order is waiting for you at our shop in Jenin. Give your name or order number at the counter; you pay in the shop. We keep it for 48 hours.",
+    "bodyDeliveredPickup": "You've collected your order from our shop. We hope you love it!"
   },
   "OrderStatusTimeline": {
     "heading": "Order status",
@@ -477,7 +528,8 @@
     "navGroupProducts": "Products",
     "navGroupStore": "Store",
     "navGroupManagement": "Management",
-    "adminTag": "Admin"
+    "adminTag": "Admin",
+    "navShop": "Shop & pickup"
   },
   "AdminBrands": {
     "metaTitle": "Brands — Admin",
@@ -754,7 +806,13 @@
     "returnDamaged": "damaged, not restocked",
     "refundCash": "Refunded in cash",
     "refundCard": "Refunded to card",
-    "itemCount": "{count, plural, one {1 item} other {# items}}"
+    "itemCount": "{count, plural, one {1 item} other {# items}}",
+    "channelPickup": "Pickup",
+    "pickupBadge": "Pickup",
+    "pickupOrderTitle": "Pickup from the shop",
+    "pickupOrderText": "Put the items aside, message the customer that it's ready, then set the status to \"Ready for pickup\". When they collect and pay, set it to \"Collected\".",
+    "pickupReadyButton": "WhatsApp: order is ready",
+    "pickupReadyMessage": "Hi {name}, your Leo Fashion order #{number} is ready for pickup at our shop in Jenin. We'll keep it for {hold} hours."
   },
   "AdminDiscountCodes": {
     "metaTitle": "Discount codes — Admin",
@@ -1277,5 +1335,65 @@
     "openInventory": "Inventory",
     "soldOut": "Sold out",
     "onlyLeft": "{count, plural, one {Only 1 left} other {Only # left}}"
+  },
+  "BottomTabBar": {
+    "label": "Main navigation",
+    "home": "Home",
+    "categories": "Shop",
+    "search": "Search",
+    "cart": "Cart",
+    "account": "Account"
+  },
+  "ShopDirectory": {
+    "title": "Shop",
+    "searchTitle": "Search",
+    "categories": "Categories",
+    "brands": "Brands",
+    "allBrands": "All brands",
+    "sale": "Sale"
+  },
+  "HomePage": {
+    "shopByCategory": "Shop by category",
+    "sale": "Sale",
+    "pickupTitle": "Order online, pick up from our shop",
+    "pickupText": "Free from our shop in Jenin, usually ready within {hours} hours. Try it on and pay in the shop.",
+    "viewAll": "View all",
+    "saleKicker": "For a limited time",
+    "saleTitle": "Up to {percent}% off",
+    "saleCta": "Shop the sale",
+    "shopByBrand": "Shop by brand",
+    "allBrands": "All brands",
+    "trustDeliveryTitle": "Delivery to every area",
+    "trustDeliveryText": "Pay on delivery. The fee depends on your area.",
+    "trustPickupTitle": "Free pickup in Jenin",
+    "trustPickupText": "Order online and collect it from our shop.",
+    "trustWhatsAppTitle": "Questions? Ask us",
+    "trustWhatsAppText": "Message us on WhatsApp about sizes, stock or your order."
+  },
+  "ProductService": {
+    "pickupTitle": "Pick up free from our shop in Jenin",
+    "pickupText": "Usually ready within {ready} hours. We keep it for {hold} hours, and you pay in the shop.",
+    "deliveryTitle": "Delivery to every area",
+    "deliveryText": "Pay on delivery. The fee depends on your area and is shown at checkout.",
+    "exchangeTitle": "Exchange in the shop",
+    "exchangeText": "Bring the item and your receipt to the shop to exchange it.",
+    "askOnWhatsApp": "Ask about this product",
+    "whatsAppMessage": "Hi, I have a question about: {title}\n{url}"
+  },
+  "AdminShop": {
+    "heading": "Shop & pickup",
+    "intro": "These details appear on the website: in the footer, on product pages, and on pickup orders.",
+    "pickupLabel": "Customers can pick up from the shop",
+    "pickupHint": "Adds \"Pick up from the shop in Jenin\" at checkout: free, paid in the shop.",
+    "address": "Shop address",
+    "hours": "Opening hours",
+    "hoursPlaceholder": "e.g. Every day 9:00–22:00",
+    "whatsApp": "Shop WhatsApp number",
+    "whatsAppHint": "With country code, e.g. 972595737545 or 0595737545.",
+    "mapsUrl": "Google Maps link",
+    "mapsUrlHint": "Open the shop in Google Maps, tap Share, and paste the link. Leave blank to keep the current one.",
+    "save": "Save",
+    "saved": "Saved.",
+    "invalid": "Check the WhatsApp number and map link."
   }
 }

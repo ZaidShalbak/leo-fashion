@@ -116,7 +116,17 @@ export function AdminNewOrderEmail({
           <Hr style={{ margin: "20px 0" }} />
 
           <Section>
-            <Text style={{ margin: "0 0 4px", fontWeight: 600 }}>Shipping address</Text>
+            <Text style={{ margin: "0 0 4px", fontWeight: 600 }}>
+              {order.fulfillment === "pickup" ? "PICKUP FROM THE SHOP" : "Shipping address"}
+            </Text>
+            {order.fulfillment === "pickup" ? (
+              <Text style={{ margin: 0, color: "#52525b" }}>
+                {order.shippingName}
+                {order.shippingPhone ? ` · ${order.shippingPhone}` : ""}
+                <br />
+                Put the items aside and message the customer on WhatsApp when it&apos;s ready.
+              </Text>
+            ) : (
             <Text style={{ margin: 0, color: "#52525b" }}>
               {order.shippingName}
               <br />
@@ -129,6 +139,7 @@ export function AdminNewOrderEmail({
               {order.shippingCountry}
               {order.shippingPhone ? ` · ${order.shippingPhone}` : ""}
             </Text>
+            )}
           </Section>
 
           {order.notes && (

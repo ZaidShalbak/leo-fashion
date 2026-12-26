@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { CheckoutForm, type DeliveryZoneOption } from "./CheckoutForm";
+import { CheckoutForm, type DeliveryZoneOption, type FulfillmentChoice } from "./CheckoutForm";
 import { CheckoutSummary } from "./CheckoutSummary";
 import type { PlaceOrderInput } from "@/lib/validators/order";
 
@@ -26,6 +26,8 @@ export function CheckoutClient({
   subtotalCents,
   discountCents,
   discountCode,
+  pickupEnabled,
+  shop,
 }: {
   isSignedIn: boolean;
   addresses: SavedAddress[];
@@ -35,8 +37,13 @@ export function CheckoutClient({
   subtotalCents: number;
   discountCents: number;
   discountCode: string | null;
+  pickupEnabled: boolean;
+  shop: { address: string; hours: string | null };
 }) {
   const [selectedZoneId, setSelectedZoneId] = useState(zones[0]?.id ?? "");
+  // Delivery vs pickup is shared too: pickup drops the delivery fee from
+  // the summary and swaps the address fields for a name + phone.
+  const [fulfillment, setFulfillment] = useState<FulfillmentChoice>("delivery");
 
   return (
     <>
@@ -47,6 +54,10 @@ export function CheckoutClient({
         zones={zones}
         selectedZoneId={selectedZoneId}
         onZoneChange={setSelectedZoneId}
+        pickupEnabled={pickupEnabled}
+        fulfillment={pickupEnabled ? fulfillment : "delivery"}
+        onFulfillmentChange={setFulfillment}
+        shop={shop}
       />
       <CheckoutSummary
         items={summaryItems}
@@ -55,6 +66,7 @@ export function CheckoutClient({
         discountCode={discountCode}
         zones={zones}
         selectedZoneId={selectedZoneId}
+        isPickup={pickupEnabled && fulfillment === "pickup"}
       />
     </>
   );

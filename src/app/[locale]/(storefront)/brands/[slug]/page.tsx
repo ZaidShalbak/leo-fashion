@@ -31,6 +31,7 @@ type Props = {
     category?: string;
     color?: string;
     size?: string;
+    inStock?: string;
     sort?: string;
     minPrice?: string;
     maxPrice?: string;
@@ -121,21 +122,21 @@ export default async function BrandPage({ params, searchParams }: Props) {
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-10">
+    <div className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-10">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{brand.name}</h1>
+        <h1 className="text-2xl font-extrabold sm:text-3xl">{brand.name}</h1>
         {brand.description && (
           <p className="text-muted-foreground max-w-xl">{brand.description}</p>
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[250px_1fr] lg:gap-10">
         <FilterSidebar categories={categoryOptions} sizes={sizes} colors={colors} priceBounds={priceBounds} />
 
         <div>
           {products.length > 0 ? (
             <>
-              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-x-2.5 gap-y-6 sm:gap-x-4 sm:gap-y-9 sm:grid-cols-3">
                 {products.map((product) => (
                   <ProductCard
                     key={product.id}

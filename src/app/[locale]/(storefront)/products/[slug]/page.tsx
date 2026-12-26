@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
+import { getStoreSettings } from "@/server/settings";
 import { db } from "@/server/db";
 import { localize, localizeOptional } from "@/lib/localizedContent";
 import { applySaleToProduct } from "@/lib/sales";
@@ -104,6 +105,7 @@ export default async function ProductPage({ params }: Props) {
     getCartQuantityByVariant(),
     getWishlistedProductIds(),
   ]);
+  const storeSettings = await getStoreSettings();
   const now = new Date();
   // Localized the same way the homepage/collection grids do — see
   // src/lib/localizedContent.ts. applySaleToProduct wants `collections`
@@ -137,8 +139,8 @@ export default async function ProductPage({ params }: Props) {
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="grid gap-10 lg:grid-cols-2">
+    <div className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 sm:py-10">
+      <div className="grid gap-6 sm:gap-10 lg:grid-cols-[1.2fr_1fr] lg:gap-14">
         <ProductDetail
           productId={product.id}
           productTitle={localize(product.title, product.titleAr, locale)}
@@ -154,13 +156,15 @@ export default async function ProductPage({ params }: Props) {
           variants={product.variants}
           cartQuantityByVariant={cartQuantityByVariant}
           isWishlisted={wishlistedProductIds.has(product.id)}
+          pickupEnabled={storeSettings.pickupEnabled}
+          shopWhatsApp={storeSettings.shop.whatsApp}
         />
       </div>
 
       {similarProducts.length > 0 && (
-        <section className="mt-16 space-y-4">
-          <h2 className="text-lg font-medium">{t("similarProducts")}</h2>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+        <section className="mt-14 space-y-4">
+          <h2 className="text-xl font-bold sm:text-2xl">{t("similarProducts")}</h2>
+          <div className="grid grid-cols-2 gap-x-2.5 gap-y-6 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-9 lg:grid-cols-4">
             {similarProducts.map((similarProduct) => (
               <ProductCard
                 key={similarProduct.id}

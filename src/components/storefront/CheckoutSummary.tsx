@@ -32,6 +32,7 @@ export function CheckoutSummary({
   discountCode,
   zones,
   selectedZoneId,
+  isPickup = false,
 }: {
   items: SummaryLine[];
   subtotalCents: number;
@@ -39,15 +40,16 @@ export function CheckoutSummary({
   discountCode: string | null;
   zones: DeliveryZoneOption[];
   selectedZoneId: string;
+  isPickup?: boolean;
 }) {
   const t = useTranslations("Checkout");
   const selectedZone = zones.find((zone) => zone.id === selectedZoneId) ?? null;
-  const deliveryFeeCents = selectedZone?.feeCents ?? 0;
+  const deliveryFeeCents = isPickup ? 0 : (selectedZone?.feeCents ?? 0);
   const totalCents = calculateTotalCents(subtotalCents, discountCents, deliveryFeeCents);
 
   return (
-    <div className="border-border h-fit space-y-4 rounded-lg border p-4">
-      <p className="text-sm font-medium">{t("orderSummary")}</p>
+    <div className="border-border h-fit space-y-4 border bg-white p-5 lg:sticky lg:top-6">
+      <p className="text-base font-bold">{t("orderSummary")}</p>
       <ul className="space-y-2">
         {items.map((item) => (
           <li
@@ -85,6 +87,12 @@ export function CheckoutSummary({
             <span>−{formatPriceCents(discountCents)}</span>
           </div>
         )}
+        {isPickup ? (
+          <div className="text-muted-foreground flex justify-between text-sm">
+            <span>{t("pickup")}</span>
+            <span className="text-shop font-bold">{t("free")}</span>
+          </div>
+        ) : (
         <div className="text-muted-foreground flex justify-between text-sm">
           <span>
             {t("delivery")}
@@ -99,12 +107,13 @@ export function CheckoutSummary({
             {selectedZone ? formatPriceCents(deliveryFeeCents) : t("selectDeliveryArea")}
           </span>
         </div>
-        <div className="flex justify-between text-sm font-medium">
+        )}
+        <div className="flex justify-between pt-1 text-base font-bold">
           <span>{t("total")}</span>
           <span>{formatPriceCents(totalCents)}</span>
         </div>
       </div>
-      <p className="text-muted-foreground text-xs">{t("noPaymentNote")}</p>
+      <p className="text-muted-foreground text-xs">{isPickup ? t("payInShopNote") : t("noPaymentNote")}</p>
       <Link href="/cart" className="text-muted-foreground block text-xs underline">
         {t("editCart")}
       </Link>

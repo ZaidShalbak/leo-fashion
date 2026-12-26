@@ -103,6 +103,33 @@ html[dir="rtl"] {
   font-family: var(--font-tajawal), sans-serif;
 }
 
+/* Storefront (src/app/[locale]/(storefront)/layout.tsx). Warm off-white
+   page, near-black text and main buttons, and one brand colour (indigo /
+   denim blue) used sparingly: the logo, the top strip, the current tab
+   and "new" labels. Red stays for sale prices, green for "available in
+   the shop". Chosen with the store owner from the Dec 2026 mockup. */
+.store-theme {
+  --background: oklch(0.97 0.006 85);
+  --foreground: oklch(0.18 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0 0);
+  --primary: oklch(0.18 0 0);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.94 0.008 85);
+  --secondary-foreground: oklch(0.18 0 0);
+  --muted: oklch(0.94 0.008 85);
+  --muted-foreground: oklch(0.45 0 0);
+  --accent: oklch(0.94 0.008 85);
+  --accent-foreground: oklch(0.18 0 0);
+  --border: oklch(0.9 0.01 85);
+  --input: oklch(0.86 0.012 85);
+  --ring: oklch(0.36 0.07 255);
+  background: var(--background);
+  color: var(--foreground);
+}
+
 /* Admin dashboard (src/app/[locale]/admin/layout.tsx). Easier to read than
    the storefront's palette: darker secondary text, one blue accent for main
    buttons and the current menu item, and text one step larger. Scoped to
@@ -225,6 +252,14 @@ html[dir="rtl"] {
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* Storefront brand colours (see .store-theme). Fixed values, not
+     theme-switched. */
+  --color-brand: #1f3a5f;
+  --color-brand-soft: #e8edf3;
+  --color-sale: #b3261e;
+  --color-shop: #1e6b3a;
+  --color-shop-soft: #e6f0e9;
+  --color-sand: #f1eee8;
   --color-showcase-ink: var(--showcase-ink);
   --color-showcase-paper: var(--showcase-paper);
   --color-showcase-paper-dim: var(--showcase-paper-dim);

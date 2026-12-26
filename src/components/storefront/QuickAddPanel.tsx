@@ -27,7 +27,7 @@ const BUTTON_TONE_CLASSES = {
  * button) rendered inside every product card's image-box overlay. Purely
  * presentational — all selection/add-to-cart logic lives in the
  * useQuickAdd hook this takes as a prop. `tone` maps to each card's own
- * palette: "light" for ProductCard/NewArrivalsCard (both sit on a light
+ * palette: "light" for ProductCard (both sit on a light
  * background), "showcase" for BestSellerItem (sits in the homepage's dark
  * showcase section, see globals.css's --showcase-* tokens).
  */

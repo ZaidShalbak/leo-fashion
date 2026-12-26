@@ -1,5 +1,5 @@
 // Pure selection logic shared by every product-card quick-add UI
-// (ProductCard, BestSellerItem, NewArrivalsCard) via src/hooks/useQuickAdd.ts
+// (ProductCard) via src/hooks/useQuickAdd.ts
 // and src/components/storefront/QuickAddPanel.tsx. Kept framework-free so
 // it's trivially unit-testable, same pattern as src/lib/discount.ts /
 // src/lib/heroBanners.ts.

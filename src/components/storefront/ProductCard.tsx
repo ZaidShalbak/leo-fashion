@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { motion } from "motion/react";
@@ -7,6 +8,8 @@ import { motion } from "motion/react";
 import type { ProductCardData } from "@/types/product";
 import { Link } from "@/i18n/navigation";
 import { LOW_STOCK_THRESHOLD } from "@/lib/inventory";
+
+const NEW_PRODUCT_DAYS = 30;
 import { imagesForColor } from "@/lib/images";
 import { useQuickAdd } from "@/hooks/useQuickAdd";
 import { CartFlyAnimation } from "./CartFlyAnimation";
@@ -49,6 +52,10 @@ export function ProductCard({
   // variant rather than any one combination.
   const isLowStock = !isOutOfStock && totalStock <= LOW_STOCK_THRESHOLD;
   const isOnSale = product.compareAtCents != null;
+  // "New" for the first NEW_PRODUCT_DAYS after the product was created.
+  // (The clock is read once, when the card mounts.)
+  const [mountedAt] = useState(() => Date.now());
+  const isNew = mountedAt - new Date(product.createdAt).getTime() < NEW_PRODUCT_DAYS * 86_400_000;
   // Derived from the two prices for display purposes only — the actual
   // charged amount always comes straight from basePriceCents/
   // compareAtCents, never re-derived from this rounded percentage.
@@ -79,7 +86,7 @@ export function ProductCard({
         onMouseLeave={quickAdd.clearPreview}
       >
         <Link href={`/products/${product.slug}`} className="block">
-          <div className="bg-muted relative aspect-[4/5] overflow-hidden rounded-lg">
+          <div className="bg-sand relative aspect-[3/4] overflow-hidden">
             {previewImage ? (
               <Image
                 src={previewImage.url}
@@ -93,11 +100,11 @@ export function ProductCard({
                 takes priority over a sale, which in turn takes priority over
                 a low-stock count. */}
             {isOutOfStock ? (
-              <span className="bg-background/90 text-foreground absolute top-2 start-2 rounded-md px-2 py-1 text-xs font-medium">
+              <span className="text-foreground absolute top-2 start-2 bg-white/95 px-2 py-1 text-[11px] font-bold">
                 {t("outOfStock")}
               </span>
             ) : isOnSale ? (
-              // See BrandsSection's identical badge for why dir="ltr" lives
+              // dir="ltr" lives
               // on the inner span, not a logically-positioned (start-2)
               // outer one — putting it on the same element would pin the
               // badge to the physical left always, undoing the mirroring
@@ -105,32 +112,38 @@ export function ProductCard({
               <span className="absolute top-2 start-2">
                 <span
                   dir="ltr"
-                  className="bg-primary text-primary-foreground rounded-md px-2 py-1 text-xs font-medium"
+                  className="bg-sale px-2 py-1 text-[11px] font-bold text-white"
                 >
                   {t("onSale", { percent: salePercentOff! })}
                 </span>
               </span>
+            ) : isLowStock ? (
+              <span className="text-foreground absolute top-2 start-2 bg-white/95 px-2 py-1 text-[11px] font-bold">
+                {t("lowStock", { count: totalStock })}
+              </span>
             ) : (
-              isLowStock && (
-                <span className="bg-destructive absolute top-2 start-2 rounded-md px-2 py-1 text-xs font-medium text-white">
-                  {t("lowStock", { count: totalStock })}
+              isNew && (
+                <span className="bg-brand-soft text-brand absolute top-2 start-2 px-2 py-1 text-[11px] font-bold">
+                  {t("new")}
                 </span>
               )
             )}
           </div>
-          <div className="mt-3 space-y-1">
+          <div className="mt-2.5 space-y-0.5">
             {product.brand && (
-              <span className="text-muted-foreground text-xs tracking-wide uppercase">
+              <span className="text-muted-foreground block text-[11px] tracking-wider uppercase">
                 {product.brand.name}
               </span>
             )}
-            <h3 className="text-sm font-medium">{product.title}</h3>
-            <div className="text-muted-foreground flex items-center justify-between text-sm">
+            <h3 className="text-sm sm:text-[15px]">{product.title}</h3>
+            <div className="flex items-center justify-between gap-2 text-sm sm:text-[15px]">
               <PriceDisplay
                 cents={product.basePriceCents}
                 compareAtCents={product.compareAtCents ?? undefined}
               />
-              {colorCount > 1 && <span>{t("colorCount", { count: colorCount })}</span>}
+              {colorCount > 1 && (
+                <span className="text-muted-foreground text-xs">{t("colorCount", { count: colorCount })}</span>
+              )}
             </div>
           </div>
         </Link>
@@ -159,7 +172,7 @@ export function ProductCard({
             `sm` and up — same opacity-0/group-hover idiom HeroCarousel's
             arrow buttons already use, just breakpoint-gated. */}
         {!isOutOfStock && colorCount > 0 && (
-          <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[4/5]">
+          <div className="pointer-events-none absolute inset-x-0 top-0 aspect-[3/4]">
             <QuickAddPanel
               quickAdd={quickAdd}
               className="absolute inset-x-2 bottom-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"

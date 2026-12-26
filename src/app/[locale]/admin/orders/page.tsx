@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { orderStatusLabels } from "@/lib/orderStatusLabels";
 import type { OrderStatus } from "@prisma/client";
 import { getTranslations } from "next-intl/server";
 
@@ -43,15 +44,20 @@ export default async function AdminOrdersPage({
     delivered: tStatus("delivered"),
     cancelled: tStatus("cancelled"),
   };
+  const pickupStatusLabels = orderStatusLabels((key) => tStatus(key), "pickup");
   const { status: statusParam, channel: channelParam } = await searchParams;
-  const channel = channelParam === "in_store" || channelParam === "online" ? channelParam : undefined;
+  const channel =
+    channelParam === "in_store" || channelParam === "online" || channelParam === "pickup"
+      ? channelParam
+      : undefined;
   const status = Array.isArray(statusParam) ? statusParam[0] : statusParam;
   const statusFilter = status && VALID_STATUSES.has(status) ? (status as OrderStatus) : undefined;
 
   const orders = await db.order.findMany({
     where: {
       ...(statusFilter ? { status: statusFilter } : {}),
-      ...(channel ? { channel } : {}),
+      // "pickup" is an online order collected from the shop.
+      ...(channel === "pickup" ? { fulfillment: "pickup" as const } : channel ? { channel } : {}),
     },
     orderBy: { createdAt: "desc" },
     include: { user: { select: { email: true, name: true } }, items: true },
@@ -81,7 +87,7 @@ export default async function AdminOrdersPage({
         <h1 className="text-2xl font-bold tracking-tight">{t("heading")}</h1>
         <div className="flex flex-wrap items-center gap-2">
           <nav className="bg-muted flex gap-1 rounded-lg p-1 text-sm" aria-label={t("channelFilter")}>
-            {([undefined, "online", "in_store"] as const).map((value) => (
+            {([undefined, "online", "pickup", "in_store"] as const).map((value) => (
               <Link
                 key={value ?? "all"}
                 href={{
@@ -100,7 +106,9 @@ export default async function AdminOrdersPage({
               >
                 {value === "online"
                   ? t("channelOnline")
-                  : value === "in_store"
+                  : value === "pickup"
+                    ? t("channelPickup")
+                    : value === "in_store"
                     ? t("channelInStore")
                     : t("channelAll")}
               </Link>
@@ -129,7 +137,10 @@ export default async function AdminOrdersPage({
                     {formatDate(order.createdAt)}
                   </p>
                 </div>
-                <OrderStatusBadge status={order.status} labels={statusLabels} />
+                <OrderStatusBadge
+                  status={order.status}
+                  labels={order.fulfillment === "pickup" ? pickupStatusLabels : statusLabels}
+                />
               </div>
               <div className="mt-3 flex items-center justify-between gap-3">
                 <span className="text-muted-foreground text-sm">
@@ -139,7 +150,9 @@ export default async function AdminOrdersPage({
                           ? ` · ${order.paymentMethod === "card" ? t("paymentCard") : t("paymentCash")}`
                           : ""
                       }`
-                    : t("itemCount", { count: order.items.length })}
+                    : order.fulfillment === "pickup"
+                      ? `${t("pickupBadge")} · ${t("itemCount", { count: order.items.length })}`
+                      : t("itemCount", { count: order.items.length })}
                 </span>
                 <span className="text-lg font-bold" dir="ltr">
                   {formatPriceCents(totalOf(order))}
@@ -182,6 +195,9 @@ export default async function AdminOrdersPage({
                       ` · ${order.paymentMethod === "card" ? t("paymentCard") : t("paymentCash")}`}
                   </Badge>
                 )}
+                {order.fulfillment === "pickup" && (
+                  <Badge className="ms-2 bg-emerald-100 text-emerald-800">{t("pickupBadge")}</Badge>
+                )}
                 {order.viewedByAdminAt === null && (
                   <Badge variant="destructive" className="ms-2 animate-pulse">
                     {t("newBadge")}
@@ -215,7 +231,10 @@ export default async function AdminOrdersPage({
                 <span dir="ltr">{formatPriceCents(totalOf(order))}</span>
               </TableCell>
               <TableCell>
-                <OrderStatusBadge status={order.status} labels={statusLabels} />
+                <OrderStatusBadge
+                  status={order.status}
+                  labels={order.fulfillment === "pickup" ? pickupStatusLabels : statusLabels}
+                />
               </TableCell>
             </TableRow>
           ))}

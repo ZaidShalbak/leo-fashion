@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { addressSchema } from "./address";
+import { phoneSchema } from "./phone";
 
 export const orderStatusSchema = z.enum([
   "pending",
@@ -33,20 +34,36 @@ export type OrderItemInput = z.infer<typeof orderItemInputSchema>;
 // and stock from the database inside a transaction rather than trusting
 // anything the client sent, per the Data Security guidance in the Next.js
 // Server Actions docs. See src/server/actions/order.ts (built in Phase 3).
+export const fulfillmentMethodSchema = z.enum(["delivery", "pickup"]);
+export type FulfillmentMethod = z.infer<typeof fulfillmentMethodSchema>;
+
+// Who collects a pickup order. The phone is the WhatsApp number the shop
+// messages when the order is ready.
+export const pickupContactSchema = z.object({
+  fullName: z.string().trim().min(1).max(120),
+  // Staff message this number on WhatsApp when the order is ready.
+  phone: phoneSchema,
+});
+
 export const placeOrderSchema = z.object({
+  // Omitted = "delivery", so older callers keep working. Pickup orders
+  // send pickupContact instead of address + deliveryZoneId; the
+  // superRefine below enforces which fields each one needs.
+  fulfillment: fulfillmentMethodSchema.optional(),
+  pickupContact: pickupContactSchema.optional(),
   address: z.union([
     z.object({ savedAddressId: z.string().cuid() }),
     z.object({
       newAddress: addressSchema.omit({ isDefault: true, label: true }),
     }),
-  ]),
+  ]).optional(),
   items: z.array(orderItemInputSchema).min(1, "Cart is empty"),
   // Required — every order placed from here on must pick a delivery area
   // (see DeliveryZone). Re-validated (existence, isActive, and the fee
   // itself) from scratch inside placeOrder's transaction rather than
   // trusted from this id alone — same "never trust client-supplied
   // prices" posture as the rest of this codebase.
-  deliveryZoneId: z.string().cuid(),
+  deliveryZoneId: z.string().cuid().optional(),
   // Order-level, not tied to either address shape above (a saved address
   // has no notes field, and a fresh note shouldn't get saved into the
   // address book the way a new address does) — same blank-string ->
@@ -71,6 +88,19 @@ export const placeOrderSchema = z.object({
     .union([z.string().trim().email(), z.literal("")])
     .transform((v) => (v ? v : undefined))
     .optional(),
+}).superRefine((value, ctx) => {
+  if (value.fulfillment === "pickup") {
+    if (!value.pickupContact) {
+      ctx.addIssue({ code: "custom", path: ["pickupContact"], message: "Pickup needs a name and phone." });
+    }
+    return;
+  }
+  if (!value.address) {
+    ctx.addIssue({ code: "custom", path: ["address"], message: "Delivery needs an address." });
+  }
+  if (!value.deliveryZoneId) {
+    ctx.addIssue({ code: "custom", path: ["deliveryZoneId"], message: "Delivery needs a delivery area." });
+  }
 });
 export type PlaceOrderInput = z.infer<typeof placeOrderSchema>;
 

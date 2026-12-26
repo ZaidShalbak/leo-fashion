@@ -44,7 +44,7 @@ export function MobileNav({
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={open ? t("closeMenu") : t("openMenu")}
-        className="flex size-9 items-center justify-center rounded-md border border-white/20 text-white"
+        className="flex size-11 items-center justify-center text-foreground"
       >
         <span className="sr-only">{open ? t("closeMenu") : t("openMenu")}</span>
         {open ? (
@@ -74,7 +74,7 @@ export function MobileNav({
             <Link
               href="/sale"
               onClick={() => setOpen(false)}
-              className="py-2 font-medium text-red-400 transition hover:text-red-300"
+              className="py-2 font-medium text-[#B3261E] transition hover:opacity-80"
             >
               {t("sale")}
             </Link>

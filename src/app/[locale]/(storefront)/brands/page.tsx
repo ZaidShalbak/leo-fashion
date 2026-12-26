@@ -56,7 +56,7 @@ export default async function BrandsPage({ params }: Props) {
                     fill
                     sizes="200px"
                     className="object-contain grayscale transition group-hover:grayscale-0"
-                    // See BrandsSection.tsx — brand logos are arbitrary
+                    // Brand logos are arbitrary
                     // admin-entered URLs, so they can't be covered by a
                     // static remotePatterns allowlist.
                     unoptimized

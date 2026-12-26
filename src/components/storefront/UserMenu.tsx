@@ -67,7 +67,7 @@ export function UserMenu({
             ? t("accountMenuWithNewOrders", { count: newOrderCount })
             : t("accountMenu")
         }
-        className="relative flex size-9 items-center justify-center text-white/70 transition hover:text-white"
+        className="relative flex size-11 items-center justify-center text-foreground/80 transition hover:text-foreground"
       >
         <UserIcon className="size-5" />
         {isAdmin && newOrderCount > 0 && (

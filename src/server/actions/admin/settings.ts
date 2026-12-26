@@ -44,5 +44,6 @@ export async function updateStoreSettings(input: StoreSettingsUpdateInput): Prom
   revalidatePath("/admin/sales");
   revalidatePath("/admin/staff");
   revalidatePath("/pos");
+  revalidatePath("/admin/shop");
   return { success: true };
 }

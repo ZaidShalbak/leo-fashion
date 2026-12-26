@@ -18,7 +18,7 @@ export type QuickAddPhase = "idle" | "adding" | "added" | "error";
 
 /**
  * Shared stateful glue behind every product-card quick-add UI (ProductCard,
- * BestSellerItem, NewArrivalsCard — see src/components/storefront/
+ * BestSellerItem — see src/components/storefront/
  * QuickAddPanel.tsx for the presentational half). Hovering a color swatch
  * only sets previewColor (an ephemeral photo swap); clicking one sets the
  * real selectedColor and clears any selectedSize. Clicking a size just

@@ -49,6 +49,14 @@ enum OrderChannel {
   in_store
 }
 
+// How an online order reaches the customer. `pickup` orders skip the
+// address and delivery zone: the customer collects them from the shop and
+// pays there. Every older order is `delivery`.
+enum FulfillmentMethod {
+  delivery
+  pickup
+}
+
 // How an in-store sale was paid at the counter. Online orders have no
 // payment (address-based checkout, no payment processing), so this is
 // only ever set on in-store orders. Recording the method was an explicit
@@ -443,6 +451,15 @@ model Order {
   // sales made before this field existed (found by order number instead).
   receiptNumber     Int?           @unique
 
+  // Delivery by default, so existing orders and the delivery checkout are
+  // unchanged. A pickup order has no address or delivery zone:
+  // shippingName/shippingPhone hold the name and WhatsApp number the
+  // customer gave, shippingLine1/shippingCity are empty strings (same as
+  // in_store), deliveryFeeCents is 0. It moves through the same statuses;
+  // the UI reads `shipped` as "ready for pickup" and `delivered` as
+  // "collected".
+  fulfillment       FulfillmentMethod @default(delivery)
+
   // Shipping address is snapshotted inline at checkout time so the order
   // stays accurate even if the customer later edits/deletes the saved
   // Address it was copied from. There's no billing address (no payments),
@@ -731,6 +748,17 @@ model StoreSettings {
   // How many days after a sale staff may still process a return.
   // Admins aren't limited. Set on /admin/staff.
   posReturnWindowDays Int @default(14)
+
+  // "Reserve online, pick up in the shop". Hides the option at checkout
+  // when false. Set on /admin/staff.
+  pickupEnabled Boolean @default(true)
+  // Shop details shown on the storefront (product page, pickup
+  // confirmation, footer). Null means "use the built-in default" from
+  // src/server/settings.ts, so nothing changes until an admin edits them.
+  shopAddress    String?
+  shopHours      String?
+  shopWhatsApp   String?
+  shopMapsUrl    String?
 
   updatedAt DateTime @updatedAt
 }

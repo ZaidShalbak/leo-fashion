@@ -53,7 +53,7 @@ export async function sendAdminNewOrderEmail(input: {
   const { order, adminEmails, customerName, customerEmail } = input;
   if (adminEmails.length === 0) return;
 
-  const subject = `New order #${order.id.slice(-8).toUpperCase()} — ${customerName}`;
+  const subject = `${order.fulfillment === "pickup" ? "New PICKUP order" : "New order"} #${order.id.slice(-8).toUpperCase()} — ${customerName}`;
   const react = AdminNewOrderEmail({ order, customerName, customerEmail });
 
   // One send per admin, not one send with every admin in `to` — Resend

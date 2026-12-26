@@ -1073,3 +1073,42 @@ Follow-up to the redesign above, now with the features it had deferred. Decision
 - Edit product page: settings/photos in a two-column layout with a stock card; sizes & colours table
   spans the full width.
 - No migration.
+
+Current phase: **Storefront redesign (phone-first) + reserve online, pick up in the shop — complete.**
+Built from the storefront mockup (indigo `#1F3A5F` accent chosen by the owner). Decisions worth
+knowing about:
+
+- **Look**: `.store-theme` in `globals.css` (on the storefront layout's root) sets a warm off-white
+  background and the shadcn variables; brand tokens `bg-brand`/`text-brand`, `brand-soft`, `sale`,
+  `shop`/`shop-soft` (green, only for "in the shop"), `sand` (image backgrounds) live in `@theme`.
+  Header is white with an indigo strip on top; the footer stays dark. Old homepage "showcase"
+  sections (CategorySection, BrandsSection, BestSellers/NewArrivals sections, HomeIntro,
+  SectionBand, CategoryTile, BestSellerItem) were removed; the homepage is now
+  `src/components/storefront/home/HomeSections.tsx`.
+- **Phones**: `BottomTabBar` (Home, Shop `/categories`, Search `/search`, Cart, Account) is fixed to
+  the bottom below `sm`; the layout adds `pb-16` so it never covers content, the floating WhatsApp
+  button is desktop-only, and the product page's add-to-cart sticks just above the bar.
+  `/categories` and `/search` are new pages (both use `ShopDirectory`). Listing filters open as a
+  bottom sheet with sizes first, plus one-tap size chips next to the Filter button.
+- **"Available now" filter** (`?inStock=1`, `ProductFilterParams.inStock`): only products with
+  stock, and with a size picked, only that size in stock. Stock is shared with the shop, so this
+  also means "on the rail in Jenin". No per-product "in shop" flag.
+- **Pickup is an `Order.fulfillment` of `pickup`** (enum `FulfillmentMethod`, default `delivery`;
+  migration `20261226132026_add_store_pickup`, additive). A pickup order has no delivery zone, a fee
+  of 0, empty `shippingLine1`/`shippingCity`, and `shippingName`/`shippingPhone` hold the contact
+  (`pickupContact` in `placeOrderSchema`, phone validated like checkout phones). It reuses the
+  normal status flow: **`shipped` is shown as "ready for pickup" and `delivered` as "collected"**
+  (`src/lib/orderStatusLabels.ts`, used by badges, the timeline, the admin status control and the
+  status emails). No status enum change, so transitions and tests are unchanged.
+- **Pickup rules** are constants in `src/lib/shop.ts` (`PICKUP_READY_HOURS` 2, `PICKUP_HOLD_HOURS`
+  48); there's no automatic expiry: staff cancel uncollected orders by hand. Staff tell the
+  customer it's ready with the "WhatsApp: order is ready" button on the admin order page.
+- **Shop details are settings**, not code: `StoreSettings.pickupEnabled`, `shopAddress`,
+  `shopHours`, `shopWhatsApp` (normalized to digits, `05…` → `9725…`), `shopMapsUrl` (https only),
+  edited at `/admin/shop` (admin-only). Blank means "use the default" from `src/lib/shop.ts`;
+  `getStoreSettings().shop` always has values, `.shopOverrides` has the raw ones. Turning pickup off
+  hides the option everywhere and `placeOrder` refuses pickup (`pickupUnavailable`).
+- Verified in a local browser (phone and desktop, ar/en): homepage, categories, filters, search,
+  product page, guest pickup checkout → confirmation, admin pickup order page, orders "Pickup"
+  filter, and saving `/admin/shop` (sign-in temporarily stubbed, reverted). Not yet on real phones.
+- **`prisma migrate deploy` must run against production before this branch merges to `main`.**

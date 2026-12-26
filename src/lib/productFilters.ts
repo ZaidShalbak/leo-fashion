@@ -19,6 +19,10 @@ export type ProductFilterParams = {
   categories: string[];
   colors: string[];
   sizes: string[];
+  /** "Available now" toggle: only products (and, with a size picked, only
+   * sizes) that have stock. Stock is shared by the website and the shop,
+   * so in stock also means it's on the rail in Jenin. */
+  inStock: boolean;
   sort?: string;
   minPriceCents?: number;
   maxPriceCents?: number;
@@ -42,6 +46,7 @@ export function parseProductFilterParams(searchParams: {
   category?: string;
   color?: string;
   size?: string;
+  inStock?: string;
   sort?: string;
   minPrice?: string;
   maxPrice?: string;
@@ -55,6 +60,7 @@ export function parseProductFilterParams(searchParams: {
     categories: splitParam(searchParams.category),
     colors: splitParam(searchParams.color),
     sizes: splitParam(searchParams.size),
+    inStock: searchParams.inStock === "1",
     sort: searchParams.sort,
     minPriceCents:
       minPriceDollars !== undefined && Number.isFinite(minPriceDollars)
@@ -104,10 +110,14 @@ export function matchesFacetFilters(
   product: {
     brand: { slug: string } | null;
     collections: { collection: { handle: string } }[];
-    variants: { size: string; color: string }[];
+    variants: { size: string; color: string; inventoryQuantity?: number }[];
   },
-  filters: Pick<ProductFilterParams, "brands" | "categories" | "colors" | "sizes">
+  filters: Pick<ProductFilterParams, "brands" | "categories" | "colors" | "sizes"> & { inStock?: boolean }
 ): boolean {
+  const variants = filters.inStock
+    ? product.variants.filter((v) => (v.inventoryQuantity ?? 0) > 0)
+    : product.variants;
+  if (filters.inStock && variants.length === 0) return false;
   if (filters.brands.length > 0 && (!product.brand || !filters.brands.includes(product.brand.slug))) {
     return false;
   }
@@ -117,10 +127,10 @@ export function matchesFacetFilters(
   ) {
     return false;
   }
-  if (filters.sizes.length > 0 && !product.variants.some((v) => filters.sizes.includes(v.size))) {
+  if (filters.sizes.length > 0 && !variants.some((v) => filters.sizes.includes(v.size))) {
     return false;
   }
-  if (filters.colors.length > 0 && !product.variants.some((v) => filters.colors.includes(v.color))) {
+  if (filters.colors.length > 0 && !variants.some((v) => filters.colors.includes(v.color))) {
     return false;
   }
   return true;

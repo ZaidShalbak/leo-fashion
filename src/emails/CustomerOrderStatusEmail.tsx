@@ -21,24 +21,11 @@ import type { OrderWithItems } from "@/server/email";
 
 type NotifiableStatus = Extract<OrderStatus, "shipped" | "delivered" | "cancelled">;
 
-function subjectKey(status: NotifiableStatus) {
-  return status === "shipped"
-    ? "subjectShipped"
-    : status === "delivered"
-      ? "subjectDelivered"
-      : "subjectCancelled";
-}
-
-function headingKey(status: NotifiableStatus) {
-  return status === "shipped"
-    ? "headingShipped"
-    : status === "delivered"
-      ? "headingDelivered"
-      : "headingCancelled";
-}
-
-function bodyKey(status: NotifiableStatus) {
-  return status === "shipped" ? "bodyShipped" : status === "delivered" ? "bodyDelivered" : "bodyCancelled";
+// Pickup orders read "shipped" as ready for pickup and "delivered" as
+// collected, so they get their own wording (keys ending in "Pickup").
+function key(part: "subject" | "heading" | "body", status: NotifiableStatus, isPickup: boolean) {
+  const name = status === "shipped" ? "Shipped" : status === "delivered" ? "Delivered" : "Cancelled";
+  return `${part}${name}${isPickup && status !== "cancelled" ? "Pickup" : ""}`;
 }
 
 /**
@@ -58,6 +45,7 @@ export function CustomerOrderStatusEmail({
   locale: AppLocale;
 }) {
   const status = order.status as NotifiableStatus;
+  const isPickup = order.fulfillment === "pickup";
   const t = getTranslator(locale, "CustomerOrderStatusEmail");
   const tDetail = getTranslator(locale, "OrderDetail");
   const orderNumber = order.id.slice(-8).toUpperCase();
@@ -71,13 +59,13 @@ export function CustomerOrderStatusEmail({
   return (
     <Html dir={dir} lang={locale}>
       <Head />
-      <Preview>{t(subjectKey(status), { id: orderNumber })}</Preview>
+      <Preview>{t(key("subject", status, isPickup), { id: orderNumber })}</Preview>
       <Body style={{ backgroundColor: "#f4f4f5", fontFamily: "sans-serif", direction: dir }}>
         <Container style={{ backgroundColor: "#ffffff", padding: "32px", maxWidth: "560px" }}>
-          <Heading style={{ fontSize: "20px" }}>{t(headingKey(status))}</Heading>
+          <Heading style={{ fontSize: "20px" }}>{t(key("heading", status, isPickup))}</Heading>
           <Text style={{ color: "#52525b" }}>{t("greeting", { name: customerName })}</Text>
           <Text style={{ color: "#52525b" }}>
-            {t(bodyKey(status))}
+            {t(key("body", status, isPickup))}
           </Text>
 
           <Text style={{ color: "#71717a", fontSize: "13px" }}>
@@ -132,5 +120,7 @@ export function CustomerOrderStatusEmail({
 CustomerOrderStatusEmail.subjectFor = (order: OrderWithItems, locale: AppLocale): string => {
   const t = getTranslator(locale, "CustomerOrderStatusEmail");
   const orderNumber = order.id.slice(-8).toUpperCase();
-  return t(subjectKey(order.status as NotifiableStatus), { id: orderNumber });
+  return t(key("subject", order.status as NotifiableStatus, order.fulfillment === "pickup"), {
+    id: orderNumber,
+  });
 };
