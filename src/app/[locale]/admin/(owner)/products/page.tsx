@@ -58,7 +58,12 @@ export default async function AdminProductsPage({
             { title: { contains: q, mode: "insensitive" } },
             { titleAr: { contains: q, mode: "insensitive" } },
             { variants: { some: { sku: { contains: q, mode: "insensitive" } } } },
-            ...(barcode ? [{ variants: { some: { barcode } } }] : []),
+            ...(barcode
+              ? [
+                  { variants: { some: { barcode } } },
+                  { variants: { some: { extraBarcodes: { some: { barcode } } } } },
+                ]
+              : []),
           ],
         }
       : {}),

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getLocale } from "next-intl/server";
 
 import { db } from "@/server/db";
+import { findVariantIdByBarcode } from "@/server/barcodeLookup";
 import { requireStaff } from "@/server/auth";
 import { logAudit } from "@/server/audit";
 import { hasArabicLetters } from "@/lib/barcode";
@@ -75,10 +76,13 @@ export async function scanLookup(barcode: string): Promise<ScanLookupResult> {
     return { success: false, code: hasArabicLetters(barcode) ? "arabicKeyboard" : "invalid" };
   }
 
-  const variant = await db.productVariant.findUnique({
-    where: { barcode: parsed.data.barcode },
-    select: { id: true, color: true, product: { include: productInclude } },
-  });
+  const variantId = await findVariantIdByBarcode(parsed.data.barcode);
+  const variant = variantId
+    ? await db.productVariant.findUnique({
+        where: { id: variantId },
+        select: { id: true, color: true, product: { include: productInclude } },
+      })
+    : null;
   if (!variant) return { success: false, code: "notFound", barcode: parsed.data.barcode };
 
   const locale = await getLocale();

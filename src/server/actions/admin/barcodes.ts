@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/server/db";
+import { findVariantIdByBarcode } from "@/server/barcodeLookup";
 import { requireStaff } from "@/server/auth";
 import { logAudit } from "@/server/audit";
 import { hasArabicLetters } from "@/lib/barcode";
@@ -69,10 +70,13 @@ export async function assignBarcode(input: AssignBarcodeInput): Promise<BarcodeA
   if (!variant) return { success: false, code: "notFound" };
   if (variant.barcode === barcode) return { success: true, barcode };
 
-  const holder = await db.productVariant.findUnique({
-    where: { barcode },
-    include: { product: { select: { title: true } } },
-  });
+  const holderId = await findVariantIdByBarcode(barcode);
+  const holder = holderId
+    ? await db.productVariant.findUnique({
+        where: { id: holderId },
+        include: { product: { select: { title: true } } },
+      })
+    : null;
   if (holder && holder.id !== variantId) {
     return {
       success: false,
@@ -82,7 +86,11 @@ export async function assignBarcode(input: AssignBarcodeInput): Promise<BarcodeA
   }
 
   try {
-    await db.productVariant.update({ where: { id: variantId }, data: { barcode } });
+    await db.$transaction([
+      // Already one of this variant's extra barcodes: it becomes the main one.
+      db.variantBarcode.deleteMany({ where: { barcode, variantId } }),
+      db.productVariant.update({ where: { id: variantId }, data: { barcode } }),
+    ]);
   } catch (error) {
     // Lost a race with another assignment of the same code between the
     // check above and this write: the unique index is the real guard.
@@ -144,19 +152,22 @@ export async function lookupBarcode(input: LookupBarcodeInput): Promise<LookupBa
   }
   const { barcode } = parsed.data;
 
-  const variant = await db.productVariant.findUnique({
-    where: { barcode },
-    include: {
-      product: {
-        select: {
-          id: true,
-          title: true,
-          basePriceCents: true,
-          images: { orderBy: { position: "asc" }, select: { url: true, color: true } },
+  const variantId = await findVariantIdByBarcode(barcode);
+  const variant = variantId
+    ? await db.productVariant.findUnique({
+        where: { id: variantId },
+        include: {
+          product: {
+            select: {
+              id: true,
+              title: true,
+              basePriceCents: true,
+              images: { orderBy: { position: "asc" }, select: { url: true, color: true } },
+            },
+          },
         },
-      },
-    },
-  });
+      })
+    : null;
   if (!variant) return { success: false, code: "notFound", barcode };
 
   const images = variant.product.images;

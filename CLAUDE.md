@@ -1112,3 +1112,23 @@ knowing about:
   product page, guest pickup checkout → confirmation, admin pickup order page, orders "Pickup"
   filter, and saving `/admin/shop` (sign-in temporarily stubbed, reverted). Not yet on real phones.
 - **`prisma migrate deploy` must run against production before this branch merges to `main`.**
+
+Current phase: **Stock imported from the old POS (Hesabate) — extra barcodes.** The shop's 484
+in-stock Hesabate items are imported with a one-off SQL file (asked for instead of an admin import
+page), built outside the repo from two Hesabate Excel exports ("أرصدة المخزون" stock balances +
+"قائمة الأسعار" price list, joined on Hesabate's item number). Decisions worth knowing about:
+
+- **`VariantBarcode`** (migration `20261226145354_add_variant_extra_barcodes`, additive): further
+  barcodes that also resolve to a variant. Hesabate keeps one item per model/colour with every
+  size's tag barcode on it and doesn't say which tag is which size, so these all point at a single
+  "One size" variant until the owner splits sizes. `findVariantIdByBarcode` (`src/server/
+  barcodeLookup.ts`) checks the main barcode, then extras; `lookupBarcode`, `scanLookup`,
+  `assignBarcode` (refuses another variant's extra; promotes the variant's own extra to its main
+  barcode), `createProduct`'s taken-check, and the products/inventory searches all use both.
+- **Import shape**: colours of one model are grouped into one product (J&J by the leading 8-digit
+  style number, AE by `NNNN-CCC`, colour = J&J colour words / AE colour code); everything else is
+  one product. Size `One size`, SKU `HSB-<item no.>`, price = retail (most common in the group as
+  base, others as overrides), cost from the price list, all **draft**. Brand comes from the name
+  (Hesabate's categories were unreliable); unrecognised brands are left empty. Ids are fixed
+  (`chsbp…imp`/`chsbv…imp`) and items whose barcodes are already on the site are skipped, so the
+  file can be re-run safely.
