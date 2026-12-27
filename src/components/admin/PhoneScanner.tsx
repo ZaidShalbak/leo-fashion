@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { useConfirm } from "@/components/providers/ConfirmDialogProvider";
 import { CameraScanner, type CameraError } from "@/components/admin/CameraScanner";
+import { SplitSizesPanel, type SplitScan } from "@/components/admin/SplitSizesPanel";
 import { assignBarcode } from "@/server/actions/admin/barcodes";
 import {
   applyStockCount,
@@ -19,7 +20,7 @@ import {
 import { normalizeBarcode } from "@/lib/barcode";
 import { cn } from "@/lib/utils";
 
-type Mode = "check" | "link" | "count";
+type Mode = "check" | "split" | "link" | "count";
 type Message = { tone: "ok" | "warn" | "error"; text: string } | null;
 
 type CountItem = { title: string; size: string; color: string; baseline: number; counted: number };
@@ -73,6 +74,8 @@ export function PhoneScanner() {
 
   // Check
   const [checked, setChecked] = useState<{ variantId: string; product: ScanProduct } | null>(null);
+  // Split sizes
+  const [split, setSplit] = useState<SplitScan | null>(null);
   // Link
   const [pendingCode, setPendingCode] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -139,9 +142,15 @@ export function PhoneScanner() {
         setMessage({ tone: "error", text: lookupError(result.code) });
         if (result.code === "notFound") setPendingCode(result.barcode ?? code);
         if (mode === "check") setChecked(null);
+        if (mode === "split") setSplit(null);
         return;
       }
       setPendingCode(null);
+
+      if (mode === "split") {
+        setSplit({ code, variantId: result.variantId, product: result.product });
+        return;
+      }
 
       if (mode === "check") {
         setChecked({ variantId: result.variantId, product: result.product });
@@ -182,6 +191,7 @@ export function PhoneScanner() {
     setMode(next);
     setMessage(null);
     setChecked(null);
+    setSplit(null);
     setReviewing(false);
     if (next !== "link") setPendingCode(null);
   }
@@ -288,8 +298,8 @@ export function PhoneScanner() {
       </div>
 
       {/* Modes */}
-      <div className="grid grid-cols-3 gap-2" role="tablist">
-        {(["check", "link", "count"] as const).map((m) => (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist">
+        {(["check", "split", "link", "count"] as const).map((m) => (
           <Button
             key={m}
             type="button"
@@ -410,6 +420,15 @@ export function PhoneScanner() {
             </tbody>
           </table>
         </section>
+      )}
+
+      {/* ---- Split sizes ---- */}
+      {mode === "split" && !split && !message && (
+        <p className="text-muted-foreground text-sm">{t("splitHint")}</p>
+      )}
+      {mode === "split" && split && (
+        // Remount for each new scan, so the picker starts fresh.
+        <SplitSizesPanel key={split.code} scan={split} onUpdated={setSplit} />
       )}
 
       {/* ---- Link ---- */}
