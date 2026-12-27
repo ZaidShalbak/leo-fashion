@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useState } from "react";
 import { AlertTriangleIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +37,7 @@ const ConfirmContext = createContext<ConfirmFn | null>(null);
  * (storefront)/layout.tsx, since those are two independent React trees.
  */
 export function ConfirmDialogProvider({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("ConfirmDialog");
   const [pending, setPending] = useState<{
     options: ConfirmOptions;
     resolve: (value: boolean) => void;
@@ -73,7 +75,7 @@ export function ConfirmDialogProvider({ children }: { children: React.ReactNode 
             </DialogHeader>
             <DialogFooter className="sm:justify-center">
               <Button type="button" variant="outline" onClick={() => settle(false)}>
-                {pending.options.cancelLabel ?? "Cancel"}
+                {pending.options.cancelLabel ?? t("cancel")}
               </Button>
               <Button
                 type="button"

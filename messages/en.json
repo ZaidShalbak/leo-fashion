@@ -1261,7 +1261,7 @@
   },
   "AdminScan": {
     "heading": "Camera scan",
-    "intro": "Use the phone's camera to check stock, link barcodes, or count stock.",
+    "intro": "Use the phone's camera to check stock, split imported items into sizes, link barcodes, or count stock.",
     "mode_check": "Check stock",
     "mode_link": "Link barcode",
     "mode_count": "Stock count",
@@ -1312,7 +1312,28 @@
     "backToCount": "Back to count",
     "apply": "Update stock",
     "applied": "{count, plural, =0 {Stock already matched the count. Nothing changed.} one {Stock updated for # item.} other {Stock updated for # items.}}",
-    "errorApply": "The stock couldn't be updated. Your count is still saved; please try again."
+    "errorApply": "The stock couldn't be updated. Your count is still saved; please try again.",
+    "mode_split": "Split sizes",
+    "splitHint": "For items that came from the old system as “One size”. Scan a piece's tag, tap the size printed on the tag, enter how many of that size are on the rail, and save. Then scan the next size.",
+    "splitTagIs": "This tag is already size {size}.",
+    "splitOneSize": "One size",
+    "splitPickSize": "Size on the tag",
+    "splitLetters": "S M L",
+    "splitNumbers": "28–40",
+    "splitOtherSize": "Other size (type it)",
+    "splitHowMany": "How many in size {size}?",
+    "splitSave": "Save: size {size} × {count}",
+    "splitSaved": "Saved: size {size}, {count} in stock. Scan the next tag.",
+    "splitNextHint": "Saving links this tag to the size, sets its stock, and takes those pieces out of “One size”.",
+    "splitOneSizeLeft": "{count, plural, =0 {Nothing left in “One size”.} one {# piece left in “One size”.} other {# pieces left in “One size”.}}",
+    "splitFinish": "Finish this colour",
+    "splitFinishTitle": "Finish this colour?",
+    "splitFinishEmpty": "“One size” will be removed, so customers only see the real sizes.",
+    "splitFinishLeftover": "{count, plural, one {# piece is still in “One size”. It wasn't found while splitting and will be taken out of stock.} other {# pieces are still in “One size”. They weren't found while splitting and will be taken out of stock.}}",
+    "splitFinished": "Done. Only the real sizes are left for this colour.",
+    "splitErrorSize": "Choose or type a size.",
+    "splitErrorInCart": "Someone has “One size” in their online cart, so it can't be removed yet. Try again later.",
+    "splitErrorNotSplit": "Give at least one piece a real size first."
   },
   "AdminHome": {
     "metaTitle": "Today",
@@ -1537,5 +1558,8 @@
     "nothingInPeriod": "Nothing recorded in this period.",
     "day": "Day",
     "month": "Month"
+  },
+  "ConfirmDialog": {
+    "cancel": "Cancel"
   }
 }

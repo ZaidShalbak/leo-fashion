@@ -1173,3 +1173,25 @@ notes after the shop visit. Admin-only except expenses. Decisions worth knowing 
   purchase by search with part payment → supplier statement + payment → expenses → reports →
   day report cash out.
 - **`prisma migrate deploy` must run against production before this branch merges to `main`.**
+
+Current phase: **Split sizes (phone scanner) — complete.** The Hesabate import put every size of a
+model/colour into one `"One size"` variant (`ONE_SIZE`, `src/lib/sizes.ts`) holding all its tags. A
+fourth mode on `/admin/scan` ("Split sizes", staff-visible) fixes that one tag at a time. Decisions:
+
+- **`splitToSize({ barcode, size, quantity })`** (`src/server/actions/admin/scan.ts`): the scanned
+  tag's product + colour gets the size (created if missing, automatic SKU, price override and cost
+  copied from "One size"); the tag's barcode **moves** onto it (main barcode if free, else an extra);
+  the size's stock is **set** to the count, and what it gained comes out of "One size" (never below
+  0). Rows of that colour are locked (`FOR UPDATE`). Stock changes are `inventory.adjust` audit
+  entries, reason "Split sizes"; the move is `variant.barcode.move`. This deliberately moves a code
+  between variants (unlike `assignBarcode`), but only within the same product and colour.
+- **`finishSplit({ variantId })`** deletes a colour's "One size" once a real size exists; leftover
+  stock is written off (audited) and leftover tags are dropped with it. Refused while it's in a
+  cart (`inCart`).
+- Size picker: letter sizes (XS–3XL), jeans waists (28–40) and the product's other sizes, or a
+  typed size; `normalizeSize` upper-cases letters and reads Arabic digits; `compareSizes` orders
+  them for display.
+- `ConfirmDialogProvider`'s default cancel button is now translated (`ConfirmDialog.cancel`); it
+  was English on Arabic pages.
+- Verified on a simulated phone (Arabic, typed tags, sign-in stubbed then reverted) with a real
+  imported J&J hoodie: three tags → M/L/XL, finish → "One size" removed. No migration.
