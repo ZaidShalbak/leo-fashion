@@ -86,6 +86,12 @@ export default async function DayReportPage({
     { label: t("refundsCash"), cents: report.returns.cash.cents, count: report.returns.cash.count, negative: true },
     { label: t("refundsCard"), cents: report.returns.card.cents, count: report.returns.card.count, negative: true },
     { label: t("net"), cents: report.netCents, strong: true },
+    ...(report.cashOut.expensesCents > 0
+      ? [{ label: t("cashOutExpenses"), cents: report.cashOut.expensesCents, negative: true }]
+      : []),
+    ...(report.cashOut.suppliersCents > 0
+      ? [{ label: t("cashOutSuppliers"), cents: report.cashOut.suppliersCents, negative: true }]
+      : []),
   ];
 
   return (

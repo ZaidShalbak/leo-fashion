@@ -6,11 +6,14 @@ import {
   BadgePercentIcon,
   CalendarCheckIcon,
   ChartColumnIcon,
+  ChartPieIcon,
   ClipboardListIcon,
+  HandshakeIcon,
   HouseIcon,
   ImageIcon,
   LayersIcon,
   MenuIcon,
+  PackagePlusIcon,
   PercentIcon,
   ReceiptIcon,
   ScanBarcodeIcon,
@@ -20,6 +23,7 @@ import {
   TagIcon,
   TruckIcon,
   UsersIcon,
+  WalletIcon,
   WarehouseIcon,
   XIcon,
 } from "lucide-react";
@@ -45,6 +49,10 @@ const ICONS = {
   delivery: TruckIcon,
   shop: StoreIcon,
   analytics: ChartColumnIcon,
+  reports: ChartPieIcon,
+  expenses: WalletIcon,
+  suppliers: HandshakeIcon,
+  purchases: PackagePlusIcon,
   staff: UsersIcon,
 } as const;
 
