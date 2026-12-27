@@ -54,8 +54,8 @@ export async function openTill(input: OpenTillInput): Promise<TillResult> {
 
 /**
  * Closes a shop day: saves the counted cash against what the drawer
- * should hold (opening cash + cash sales − cash refunds, as of now). Staff
- * close today's till once; an admin can close any day, or close it again
+ * should hold (opening cash + cash sales − cash refunds − cash paid out for
+ * expenses and suppliers, as of now). Staff close today's till once; an admin can close any day, or close it again
  * to correct a count.
  */
 export async function closeTill(input: CloseTillInput): Promise<TillResult> {

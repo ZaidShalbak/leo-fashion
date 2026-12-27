@@ -1140,3 +1140,36 @@ page), built outside the repo from two Hesabate Excel exports ("أرصدة ال�
   orange), and finds a known colour inside a longer name; an unknown one is a plain sand tile.
   Product titles are wrapped in `<bdi>` so an English title starting with a number isn't
   reordered on `/ar`.
+
+Current phase: **Suppliers, purchases, expenses and money reports — complete.** From the owner's
+notes after the shop visit. Admin-only except expenses. Decisions worth knowing about:
+
+- **Models** (migration `20261227140036_add_suppliers_purchases_expenses`, additive): `Supplier`,
+  `Purchase` + `PurchaseItem`, `SupplierPayment`, `Expense`, enums `PayoutMethod` (cash/card/transfer;
+  separate from the customer-side `PaymentMethod`) and `ExpenseCategory` (rent, utilities, salaries,
+  transport, packaging, other). Dates are shop-day strings chosen by whoever records them, so a
+  purchase written down the next morning still lands on the right day.
+- **A purchase adds its lines to stock and sets each variant's `costCents` to the price paid**
+  (latest cost, not an average), with one `inventory.adjust` audit entry per line, reason
+  "Purchase". What isn't paid at purchase time (`paidCents`) is owed to the supplier; later
+  `SupplierPayment`s reduce it. Balance = Σ(total − paid) − Σ payments (`supplierBalanceCents`).
+  Deleting a purchase (admin, for mistakes) takes its units back out with a conditional decrement
+  and is refused (`stockAlreadySold`) if some were sold; costs aren't reverted. A supplier with
+  purchases or payments can't be deleted.
+- **Items not on the site yet** are created on the normal new-product page (linked from the
+  purchase form, opens a new tab), then searched again — no separate quick-create flow.
+- **Cash paid out comes out of the till**: `getDayReport` subtracts that day's cash expenses, cash
+  paid at purchase, and cash supplier payments (`cashOut`) from `cashNetCents`, so closing the till
+  expects less cash. Card/transfer payouts don't touch the drawer.
+- **Expenses** (`/admin/expenses`, staff-visible): staff record today's only (`notToday`) and see
+  today's list; admins pick a month, see it by category, and delete.
+- **Reports** (`/admin/reports`, admin-only): day / month / year profit and loss — shop and online
+  sales, refunds, revenue, cost of goods sold (cost snapshots of what was sold, minus restocked
+  returns, same rules as analytics), gross profit, expenses by category, net profit; plus goods
+  bought, paid to suppliers, and the total owed now. Purchases are deliberately **not** a cost:
+  they become stock and count only when sold. Month/year views have a per-day/per-month breakdown.
+  Math is pure and unit-tested in `src/lib/finance.ts`; reads in `src/server/finance.ts`.
+- Verified in a local browser (Arabic, sign-in temporarily stubbed, reverted): add supplier →
+  purchase by search with part payment → supplier statement + payment → expenses → reports →
+  day report cash out.
+- **`prisma migrate deploy` must run against production before this branch merges to `main`.**

@@ -78,6 +78,16 @@ const NAV_GROUPS: readonly {
     ],
   },
   {
+    key: "money",
+    labelKey: "navGroupMoney",
+    items: [
+      { href: "/admin/reports", labelKey: "navReports", icon: "reports" },
+      { href: "/admin/expenses", labelKey: "navExpenses", icon: "expenses", staff: true },
+      { href: "/admin/purchases", labelKey: "navPurchases", icon: "purchases" },
+      { href: "/admin/suppliers", labelKey: "navSuppliers", icon: "suppliers" },
+    ],
+  },
+  {
     key: "management",
     labelKey: "navGroupManagement",
     items: [

@@ -105,6 +105,9 @@ model User {
   processedReturns Return[]       @relation("ProcessedReturns")
   openedTillDays   TillDay[]      @relation("TillOpenedBy")
   closedTillDays   TillDay[]      @relation("TillClosedBy")
+  purchases        Purchase[]
+  supplierPayments SupplierPayment[]
+  expenses         Expense[]
   wishlistItems    WishlistItem[]
 
   @@index([role])
@@ -306,6 +309,7 @@ model ProductVariant {
   cartItems     CartItem[]
   orderItems    OrderItem[]
   extraBarcodes VariantBarcode[]
+  purchaseItems PurchaseItem[]
 
   @@unique([productId, size, color])
   @@index([productId])
@@ -837,4 +841,108 @@ model VariantBarcode {
   createdAt DateTime       @default(now())
 
   @@index([variantId])
+}
+
+// ── Suppliers, purchases and expenses ───────────────────────────────────
+// Money going out of the shop. Dates are shop days ("YYYY-MM-DD", see
+// src/lib/businessDay.ts) chosen by whoever records them, so a purchase
+// written down the next morning still lands on the right day. Cash
+// payments on a day come out of that day's till (src/server/dayReport.ts).
+
+// How money was paid out. Separate from PaymentMethod (what a customer
+// paid with): suppliers are often paid by bank transfer.
+enum PayoutMethod {
+  cash
+  card
+  transfer
+}
+
+enum ExpenseCategory {
+  rent
+  utilities
+  salaries
+  transport
+  packaging
+  other
+}
+
+model Supplier {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  purchases Purchase[]
+  payments  SupplierPayment[]
+}
+
+// Goods bought from a supplier. Recording one adds every line to stock and
+// sets the variant's cost to the price paid. totalCents − paidCents is
+// owed to the supplier until SupplierPayments cover it.
+model Purchase {
+  id              String         @id @default(cuid())
+  supplierId      String
+  supplier        Supplier       @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  purchaseDate    String
+  totalCents      Int
+  // Paid when buying; the rest is owed.
+  paidCents       Int            @default(0)
+  paidMethod      PayoutMethod?
+  note            String?
+  createdByUserId String?
+  createdBy       User?          @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime       @default(now())
+  items           PurchaseItem[]
+
+  @@index([supplierId])
+  @@index([purchaseDate])
+}
+
+model PurchaseItem {
+  id            String          @id @default(cuid())
+  purchaseId    String
+  purchase      Purchase        @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  // SetNull: a deleted product doesn't erase what was bought.
+  variantId     String?
+  variant       ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  titleSnapshot String
+  quantity      Int
+  unitCostCents Int
+
+  @@index([purchaseId])
+  @@index([variantId])
+}
+
+// Money paid to a supplier later, against what's owed.
+model SupplierPayment {
+  id              String       @id @default(cuid())
+  supplierId      String
+  supplier        Supplier     @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  amountCents     Int
+  method          PayoutMethod
+  paidDate        String
+  note            String?
+  createdByUserId String?
+  createdBy       User?        @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime     @default(now())
+
+  @@index([supplierId])
+  @@index([paidDate])
+}
+
+// Running costs of the shop (rent, salaries, transport, bags…).
+model Expense {
+  id              String          @id @default(cuid())
+  category        ExpenseCategory
+  amountCents     Int
+  method          PayoutMethod
+  expenseDate     String
+  note            String?
+  createdByUserId String?
+  createdBy       User?           @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt       DateTime        @default(now())
+
+  @@index([expenseDate])
 }

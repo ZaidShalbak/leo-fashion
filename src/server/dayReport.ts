@@ -18,7 +18,9 @@ export type DayReport = {
   returns: { count: number; units: number; refundCents: number; cash: MethodTotals; card: MethodTotals };
   /** In-store sales minus refunds paid out that day. */
   netCents: number;
-  /** Cash taken minus cash refunded: what the drawer should have gained. */
+  /** Cash paid out of the drawer that day: expenses and supplier payments. */
+  cashOut: { expensesCents: number; suppliersCents: number; totalCents: number };
+  /** Cash taken − cash refunded − cash paid out: what the drawer should have gained. */
   cashNetCents: number;
   byStaff: {
     userId: string | null;
@@ -38,14 +40,15 @@ function emptyTotals(): MethodTotals {
 
 /**
  * The figures for one shop day (see src/lib/businessDay.ts). Always
- * computed live from orders and returns; a till closing freezes only the
+ * computed live from orders, returns and cash paid out (expenses and
+ * supplier payments dated that day); a till closing freezes only the
  * expected cash it was counted against.
  */
 export async function getDayReport(date: string): Promise<DayReport> {
   const { start, end } = businessDayRange(date);
   const createdAt = { gte: start, lt: end };
 
-  const [sales, returns, online] = await Promise.all([
+  const [sales, returns, online, cashExpenses, cashPurchases, cashPayments] = await Promise.all([
     db.order.findMany({
       where: { channel: "in_store", createdAt },
       select: {
@@ -70,7 +73,16 @@ export async function getDayReport(date: string): Promise<DayReport> {
       where: { channel: "online", createdAt, status: { not: "cancelled" } },
       select: { subtotalCents: true, discountCents: true, deliveryFeeCents: true },
     }),
+    db.expense.aggregate({ where: { expenseDate: date, method: "cash" }, _sum: { amountCents: true } }),
+    db.purchase.aggregate({ where: { purchaseDate: date, paidMethod: "cash" }, _sum: { paidCents: true } }),
+    db.supplierPayment.aggregate({ where: { paidDate: date, method: "cash" }, _sum: { amountCents: true } }),
   ]);
+  const cashOut = {
+    expensesCents: cashExpenses._sum.amountCents ?? 0,
+    suppliersCents: (cashPurchases._sum.paidCents ?? 0) + (cashPayments._sum.amountCents ?? 0),
+    totalCents: 0,
+  };
+  cashOut.totalCents = cashOut.expensesCents + cashOut.suppliersCents;
 
   const inStore = {
     count: 0,
@@ -130,7 +142,8 @@ export async function getDayReport(date: string): Promise<DayReport> {
     inStore,
     returns: refunds,
     netCents: inStore.totalCents - refunds.refundCents,
-    cashNetCents: inStore.cash.cents - refunds.cash.cents,
+    cashOut,
+    cashNetCents: inStore.cash.cents - refunds.cash.cents - cashOut.totalCents,
     byStaff: [...staff.values()].sort((a, b) => b.salesCents - a.salesCents),
     online: {
       count: online.length,
