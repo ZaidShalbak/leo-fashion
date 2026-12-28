@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpButton } from "@/components/admin/help/HelpButton";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -342,6 +343,7 @@ export function PosScreen({
         </span>
         <span className="text-muted-foreground">{title}</span>
         <span className="text-muted-foreground ms-auto text-sm">{t("staff", { name: staffName })}</span>
+        <HelpButton />
         <Button asChild variant="outline" size="sm">
           <Link href="/pos/returns">{t("returns")}</Link>
         </Button>

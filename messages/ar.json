@@ -534,7 +534,8 @@
     "navReports": "التقارير",
     "navExpenses": "المصاريف",
     "navPurchases": "المشتريات",
-    "navSuppliers": "الموردون"
+    "navSuppliers": "الموردون",
+    "navHelp": "دليل الاستخدام"
   },
   "AdminBrands": {
     "metaTitle": "الماركات — الإدارة",
@@ -1617,5 +1618,30 @@
     "errorNotYours": "فقط صاحب هذا الشيفت أو المالك يمكنه إنهاؤه.",
     "errorAlreadyClosed": "هذا الشيفت انتهى مسبقًا.",
     "errorInvalid": "حدث خطأ. حاول مرة أخرى."
+  },
+  "AdminHelp": {
+    "heading": "دليل الاستخدام",
+    "intro": "خطوات قصيرة لكل شيء في المحل. اختر دليلًا أو ابحث عنه.",
+    "searchLabel": "ابحث في الدليل",
+    "searchPlaceholder": "ابحث: إرجاع، شيفت، باركود…",
+    "noResults": "لا يوجد دليل بهذا الاسم. جرّب كلمة أخرى.",
+    "group_selling": "البيع",
+    "group_products": "المنتجات",
+    "group_stock": "المخزون",
+    "group_shop": "المحل",
+    "group_owner": "للمالك فقط",
+    "ownerGroupNote": "(لا يراها الموظفون)",
+    "stepsCount": "{count, plural, one {خطوة واحدة} two {خطوتان} few {# خطوات} many {# خطوة} other {# خطوة}}",
+    "forEveryone": "لمن: الموظفون والمالك",
+    "forOwner": "لمن: المالك فقط",
+    "stepLabel": "الخطوة {number}:",
+    "tip": "معلومة مفيدة",
+    "fix": "إذا حدثت مشكلة",
+    "openPage": "افتح الصفحة",
+    "helpButton": "مساعدة لهذه الصفحة",
+    "dialogTitle": "مساعدة",
+    "dialogDescription": "خطوات هذه الصفحة.",
+    "noGuideHere": "لا يوجد دليل لهذه الصفحة بعد.",
+    "allGuides": "كل الأدلة"
   }
 }

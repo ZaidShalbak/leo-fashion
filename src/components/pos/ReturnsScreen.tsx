@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpButton } from "@/components/admin/help/HelpButton";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -164,6 +165,7 @@ export function ReturnsScreen({ locale, staffName }: { locale: string; staffName
         </span>
         <span className="text-muted-foreground">{t("heading")}</span>
         <span className="text-muted-foreground ms-auto text-sm">{t("staff", { name: staffName })}</span>
+        <HelpButton />
         <Button asChild variant="outline" size="sm">
           <Link href="/pos">{t("backToSale")}</Link>
         </Button>

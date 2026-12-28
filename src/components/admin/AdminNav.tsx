@@ -26,6 +26,7 @@ import {
   WalletIcon,
   WarehouseIcon,
   XIcon,
+  CircleHelpIcon,
 } from "lucide-react";
 
 import { Link, usePathname } from "@/i18n/navigation";
@@ -54,6 +55,7 @@ const ICONS = {
   suppliers: HandshakeIcon,
   purchases: PackagePlusIcon,
   staff: UsersIcon,
+  help: CircleHelpIcon,
 } as const;
 
 export type AdminNavIcon = keyof typeof ICONS;
