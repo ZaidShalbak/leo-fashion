@@ -13,6 +13,14 @@
 import "dotenv/config";
 import { PrismaClient, ProductStatus } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { databaseGuardError } from "../src/lib/dbGuard";
+
+// The seed wipes every table first: never against the live store.
+const guardError = databaseGuardError("the seed script", process.env);
+if (guardError) {
+  console.error(guardError);
+  process.exit(1);
+}
 
 // Prisma 7 requires a driver adapter — see src/server/db.ts for the same
 // pattern used at app runtime.

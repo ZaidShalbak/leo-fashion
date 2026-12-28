@@ -1,5 +1,14 @@
 import "dotenv/config";
 import { defineConfig, env } from "prisma/config";
+import { databaseGuardError, isDestructivePrismaCommand } from "./src/lib/dbGuard";
+
+// `migrate dev`, `migrate reset`, `db push` and `db seed` can drop or wipe a
+// database, so they never run against the live store. `migrate deploy` (how
+// production gets its migrations) and `migrate status` stay allowed.
+if (isDestructivePrismaCommand(process.argv)) {
+  const error = databaseGuardError(`"prisma ${process.argv.slice(2).join(" ")}"`, process.env);
+  if (error) throw new Error(error);
+}
 
 export default defineConfig({
   schema: "prisma/schema.prisma",

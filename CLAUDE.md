@@ -181,13 +181,32 @@ fails, fix the failure rather than describing it as pre-existing.
     reminders in the phase notes below are resolved up to `20260828211529_add_cost_tracking`.
   - **Vercel's Hobby plan is non-commercial only.** A live store taking real orders should be on
     Vercel Pro, either on the developer's team or the store owner's own account. Still undecided.
+- **Staging** is the Supabase project "Leo Fashion Staging" (`jgdayffnotntwwunthow`, eu-west-1) in
+  the store owner's org, with all migrations, seed data, the test admin `admin@clothing-store.test`
+  and a public `product-images` bucket. Vercel's database/Supabase variables are split: the
+  **Production** entries point at the live project (`mwofxiudwsbagaiaazop`), the **Preview** entries
+  at staging, so a PR's preview link only changes staging. `RESEND_API_KEY`/`EMAIL_FROM` are
+  Production-only, so previews skip emails. The two `NEXT_PUBLIC_SUPABASE_*` variables are **Config**
+  (not Sensitive): Vercel refuses a public prefix on a secret and can't convert a saved secret, so
+  changing one means delete + re-add. Run Prisma against staging from the developer's Mac with
+  `.env.staging` (gitignored): `npx dotenv-cli -e .env.staging -- npx prisma migrate deploy`.
+  A migration should go to staging before production.
+- **Guard against wiping the live store** (`src/lib/dbGuard.ts`): the seed script, the test suite and
+  the Prisma commands that can drop data (`migrate dev`, `migrate reset`, `db push`, `db seed`, checked
+  in `prisma.config.ts`) refuse to run when `DATABASE_URL`/`DIRECT_URL` contain the live project id.
+  The tests go further and only run against local Postgres (`ALLOW_REMOTE_TEST_DB=1` allows staging).
+  `migrate deploy`/`migrate status` stay allowed. Added after the test suite once ran against
+  production and left `TEST…` discount codes in the real store.
+- **Backups: `npm run db:backup`** (`scripts/backup-db.ts`, from the developer's Mac, needs
+  `brew install libpq`). Reads `DIRECT_URL` from `.env` (or `--env <file>`), writes
+  `~/LeoFashionBackups/leo-fashion-<live|staging>-<date>.dump` (the `public` schema: all store data)
+  plus `…-logins.dump` (`auth.users`/`auth.identities`), and checks the file reads back. Intended
+  weekly while production is on the Supabase Free plan. Restore only into an empty database:
+  `pg_restore --no-owner --no-privileges -d "<Session pooler>" <file>.dump`; its one
+  `schema "public" already exists` error is harmless. A test restore into local Postgres matched
+  the source's row counts and the receipt-number sequence.
 - **Pre-launch checklist (not done yet, Dec 2026):**
-  - **Staging Supabase project** in the store owner's org (their last free slot, same region as
-    production), with all migrations applied, test data, a test admin, and a public
-    `product-images` bucket. Then split Vercel's env vars so **Preview** deployments point at
-    staging and only **Production** points at the real database. Until then, Preview shares the
-    production database (the DB vars are set for "Production and Preview"), so testing a branch
-    preview by ordering or editing changes real data.
+  - ~~Staging~~ **Done (Dec 2026)**, see "Staging" below.
   - **Delete every non-admin user from production**, keeping only `role = admin` accounts. This has
     to happen in two places: the app's `User` rows *and* their Supabase Auth identities
     (`auth.users`, via the admin API). Removing only one leaves the email unusable for a real

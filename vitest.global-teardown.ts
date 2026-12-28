@@ -4,6 +4,7 @@
 // Without this, DATABASE_URL is undefined and the Prisma adapter silently
 // falls back to a bogus local connection instead of erroring clearly.
 import "dotenv/config";
+import { databaseGuardError } from "./src/lib/dbGuard";
 
 // Safety net for the integration tests (order.test.ts, cart.test.ts,
 // wishlist.test.ts, etc.) that run real queries against DATABASE_URL. Each
@@ -32,6 +33,14 @@ import "dotenv/config";
 // once after the suite finishes. There's no setup work needed here, only
 // teardown, so the setup body just returns the teardown function.
 export default function setup() {
+  // The integration tests create and delete real rows, so they run against
+  // local Postgres only. ALLOW_REMOTE_TEST_DB=1 lets them run on staging;
+  // the live store is refused either way (see src/lib/dbGuard.ts).
+  const guardError = databaseGuardError("the tests", process.env, {
+    localOnly: process.env.ALLOW_REMOTE_TEST_DB !== "1",
+  });
+  if (guardError) throw new Error(guardError);
+
   return async function teardown() {
     const { PrismaPg } = await import("@prisma/adapter-pg");
     const { PrismaClient } = await import("@prisma/client");
