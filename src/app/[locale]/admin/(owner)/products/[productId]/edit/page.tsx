@@ -7,6 +7,8 @@ import { db } from "@/server/db";
 import { EditProductForm } from "@/components/admin/EditProductForm";
 import { VariantsManager } from "@/components/admin/VariantsManager";
 import { ImageManager } from "@/components/admin/ImageManager";
+import { FindPhotosByBarcode } from "@/components/admin/FindPhotosByBarcode";
+import { barcodesByColor } from "@/lib/barcode";
 import { FormCard } from "@/components/admin/NewProductForm";
 import { Link } from "@/i18n/navigation";
 import { localize } from "@/lib/localizedContent";
@@ -33,7 +35,7 @@ export default async function EditProductPage({
     db.product.findUnique({
       where: { id: productId },
       include: {
-        variants: { orderBy: { sku: "asc" } },
+        variants: { orderBy: { sku: "asc" }, include: { extraBarcodes: { select: { barcode: true } } } },
         collections: true,
         images: { orderBy: { position: "asc" } },
       },
@@ -98,6 +100,7 @@ export default async function EditProductPage({
               images={product.images}
               colors={[...new Set(product.variants.map((v) => v.color))]}
             />
+            <FindPhotosByBarcode groups={barcodesByColor(product.variants)} />
           </FormCard>
 
         </div>

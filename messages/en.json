@@ -1165,7 +1165,13 @@
     "stockHeading": "Stock",
     "stockOnInventory": "Stock is changed on the Inventory page, with a reason.",
     "settingsHeading": "Details",
-    "openInventory": "Open Inventory"
+    "openInventory": "Open Inventory",
+    "findPhotosHeading": "Find photos by barcode",
+    "findPhotos": "Search Google Images",
+    "findPhotosFor": "Search photos:",
+    "findPhotosOtherTags": "{count, plural, one {Nothing found? Try the other tag} other {Nothing found? Try another tag (#)}}",
+    "findPhotosHint": "Opens Google Images in a new tab. Save a clear photo (prefer the brand's own site), then upload it above. Photos from other shops belong to them.",
+    "findPhotosNoBarcode": "This product has no barcode yet. Link one on the Barcodes page or with the phone scanner to search for its photos."
   },
   "PosReturns": {
     "heading": "Returns",
