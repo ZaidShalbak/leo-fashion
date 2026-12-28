@@ -1448,7 +1448,9 @@
     "mapsUrlHint": "Open the shop in Google Maps, tap Share, and paste the link. Leave blank to keep the current one.",
     "save": "Save",
     "saved": "Saved.",
-    "invalid": "Check the WhatsApp number and map link."
+    "invalid": "Check the WhatsApp number and map link.",
+    "receiptNote": "Note at the bottom of receipts",
+    "receiptNoteHint": "Printed on every shop receipt, e.g. the exchange policy. Leave empty to print nothing."
   },
   "AdminFinance": {
     "error_invalid": "Something is missing or not valid. Check the form and try again.",

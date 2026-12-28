@@ -766,6 +766,9 @@ model StoreSettings {
   shopHours     String?
   shopWhatsApp  String?
   shopMapsUrl   String?
+  // Printed at the bottom of every counter receipt (the exchange policy).
+  // Blank (null) prints nothing. Set on /admin/shop.
+  receiptNote   String? @default("تبديل خلال 3 أيام")
 
   updatedAt DateTime @updatedAt
 }

@@ -1227,3 +1227,19 @@ counted per shift instead of once per day (from the owner's notes after a shop v
   difference). Shift times are 24-hour because an Arabic "م/ص" scrambles a "from – to" range.
 - Two roles stay as they are (admin/staff); the owner decided against per-person permissions.
 - **`prisma migrate deploy` must run against production before this branch merges to `main`.**
+
+Current phase: **Shorter receipts + receipt note — complete.** A printed counter receipt came out as a
+full-length page on the 80mm roll (blank paper below the content, plus the browser's own date/URL
+header and footer). Decisions:
+
+- **`ReceiptActions` sizes the page to the receipt** (`fitTo="receipt"`): before printing (button,
+  `?print=1`, or Ctrl+P via `beforeprint`) it measures `#receipt` and writes
+  `@page { size: 80mm <height>mm; margin: 0 }`. Zero margins also drop the browser header/footer,
+  which only print in the margins. The day report and reports pages use `ReceiptActions` without
+  `fitTo` and still print on normal pages. Verified as a one-page 80×88mm PDF; not yet on the shop's
+  printer, whose driver may still need its paper set to the roll / receipt size.
+- **`StoreSettings.receiptNote`** (migration `20261228163759_add_receipt_note`, additive, column default
+  "تبديل خلال 3 أيام", the owner's exchange policy) is printed bold at the bottom of every counter
+  receipt; set on `/admin/shop`, blank prints nothing.
+- The Arabic word for a shift is **شيفت** (owner's choice), not وردية.
+- **`prisma migrate deploy` must run against production before this branch merges to `main`.**
