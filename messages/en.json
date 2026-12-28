@@ -534,7 +534,8 @@
     "navReports": "Reports",
     "navExpenses": "Expenses",
     "navPurchases": "Purchases",
-    "navSuppliers": "Suppliers"
+    "navSuppliers": "Suppliers",
+    "navHelp": "Help"
   },
   "AdminBrands": {
     "metaTitle": "Brands — Admin",
@@ -1617,5 +1618,30 @@
     "errorNotYours": "Only the person on this shift or the owner can end it.",
     "errorAlreadyClosed": "This shift has already ended.",
     "errorInvalid": "Something isn't right. Please try again."
+  },
+  "AdminHelp": {
+    "heading": "Help",
+    "intro": "Short steps for everything in the shop. Pick a guide or search for it.",
+    "searchLabel": "Search the guides",
+    "searchPlaceholder": "Search: return, shift, barcode…",
+    "noResults": "No guide matches that. Try another word.",
+    "group_selling": "Selling",
+    "group_products": "Products",
+    "group_stock": "Stock",
+    "group_shop": "Shop",
+    "group_owner": "Owner only",
+    "ownerGroupNote": "(staff don't see these)",
+    "stepsCount": "{count, plural, one {# step} other {# steps}}",
+    "forEveryone": "For: staff and the owner",
+    "forOwner": "For: the owner only",
+    "stepLabel": "Step {number}:",
+    "tip": "Good to know",
+    "fix": "If something goes wrong",
+    "openPage": "Open the page",
+    "helpButton": "Help for this page",
+    "dialogTitle": "Help",
+    "dialogDescription": "Step-by-step guides for this page.",
+    "noGuideHere": "There's no guide for this page yet.",
+    "allGuides": "All guides"
   }
 }

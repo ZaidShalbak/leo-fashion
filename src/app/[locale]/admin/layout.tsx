@@ -13,6 +13,7 @@ import {
   type AdminNavIcon,
 } from "@/components/admin/AdminNav";
 import { AdminLanguageSwitcher } from "@/components/admin/AdminLanguageSwitcher";
+import { HelpButton } from "@/components/admin/help/HelpButton";
 import { ConfirmDialogProvider } from "@/components/providers/ConfirmDialogProvider";
 
 export async function generateMetadata({
@@ -95,6 +96,11 @@ const NAV_GROUPS: readonly {
       { href: "/admin/staff", labelKey: "navStaff", icon: "staff" },
     ],
   },
+  {
+    key: "help",
+    labelKey: null,
+    items: [{ href: "/admin/help", labelKey: "navHelp", icon: "help", staff: true }],
+  },
 ];
 
 /**
@@ -147,6 +153,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/[locale]/a
               </Link>
             </div>
             <div className="flex items-center gap-3">
+              <HelpButton isAdmin={isAdmin} />
               <AdminLanguageSwitcher />
               <Link
                 href="/"

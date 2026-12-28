@@ -1243,3 +1243,20 @@ header and footer). Decisions:
   receipt; set on `/admin/shop`, blank prints nothing.
 - The Arabic word for a shift is **شيفت** (owner's choice), not وردية.
 - **`prisma migrate deploy` must run against production before this branch merges to `main`.**
+
+Current phase: **Help page ("دليل الاستخدام") — complete.** Step-by-step guides for staff, from the
+owner's notes. Decisions:
+
+- **Guides are code, not database content**: `src/lib/helpGuides.ts` holds every guide in Arabic and
+  English (title, steps, "good to know", "if something goes wrong", the page it's about). Steps quote
+  button labels as the screens show them, so **a change to a button's label or a flow should update
+  its guide in the same commit**. `helpGuides.test.ts` checks ids, both languages and the page map.
+- **`/admin/help`** (staff-visible, last item in the admin menu): search (Arabic-insensitive to
+  hamza/taa marbuta), cards by group (selling / products / stock / shop / owner only), the chosen
+  guide beside them; `?guide=<id>` opens one. Owner-only guides (`ownerOnly`, e.g. adding products,
+  staff, purchases, reports) are filtered out for staff, matching what their role can open.
+- **The "?" button** (`HelpButton`) sits in the admin header and on the sale and returns screens. It
+  picks guides by the current path (`helpGuideIdsForPath`, longest prefix; plain `/admin` pages fall
+  back to shift / sale / online orders) and opens them in a dialog, so a sale or count in progress
+  isn't lost. A new page with its own flow should get an entry in `GUIDES_BY_PATH`.
+- No migration.
