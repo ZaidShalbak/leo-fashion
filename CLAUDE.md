@@ -191,6 +191,20 @@ fails, fix the failure rather than describing it as pre-existing.
   changing one means delete + re-add. Run Prisma against staging from the developer's Mac with
   `.env.staging` (gitignored): `npx dotenv-cli -e .env.staging -- npx prisma migrate deploy`.
   A migration should go to staging before production.
+- **Guard against wiping the live store** (`src/lib/dbGuard.ts`): the seed script, the test suite and
+  the Prisma commands that can drop data (`migrate dev`, `migrate reset`, `db push`, `db seed`, checked
+  in `prisma.config.ts`) refuse to run when `DATABASE_URL`/`DIRECT_URL` contain the live project id.
+  The tests go further and only run against local Postgres (`ALLOW_REMOTE_TEST_DB=1` allows staging).
+  `migrate deploy`/`migrate status` stay allowed. Added after the test suite once ran against
+  production and left `TEST…` discount codes in the real store.
+- **Backups: `npm run db:backup`** (`scripts/backup-db.ts`, from the developer's Mac, needs
+  `brew install libpq`). Reads `DIRECT_URL` from `.env` (or `--env <file>`), writes
+  `~/LeoFashionBackups/leo-fashion-<live|staging>-<date>.dump` (the `public` schema: all store data)
+  plus `…-logins.dump` (`auth.users`/`auth.identities`), and checks the file reads back. Intended
+  weekly while production is on the Supabase Free plan. Restore only into an empty database:
+  `pg_restore --no-owner --no-privileges -d "<Session pooler>" <file>.dump`; its one
+  `schema "public" already exists` error is harmless. A test restore into local Postgres matched
+  the source's row counts and the receipt-number sequence.
 - **Pre-launch checklist (not done yet, Dec 2026):**
   - ~~Staging~~ **Done (Dec 2026)**, see "Staging" below.
   - **Delete every non-admin user from production**, keeping only `role = admin` accounts. This has
