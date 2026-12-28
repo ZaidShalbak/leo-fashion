@@ -32,3 +32,34 @@ export function hasArabicLetters(raw: string): boolean {
 export function isValidBarcode(normalized: string): boolean {
   return BARCODE_PATTERN.test(normalized);
 }
+
+const isGtin = (code: string) => /^(\d{8}|\d{12,14})$/.test(code) && !/^0{4}/.test(code);
+
+/** Google Images results for a barcode: the item on other shops' sites, for finding photos. */
+export function barcodeImageSearchUrl(barcode: string): string {
+  return `https://www.google.com/search?tbm=isch&q=${encodeURIComponent(normalizeBarcode(barcode))}`;
+}
+
+/**
+ * A product's barcodes grouped by colour (photos are tagged by colour),
+ * real product numbers first (main barcodes before extras), each code once. Colours with no barcode are left out.
+ */
+export function barcodesByColor(
+  variants: { color: string; barcode: string | null; extraBarcodes?: { barcode: string }[] }[]
+): { color: string; codes: string[] }[] {
+  const groups = new Map<string, { main: string[]; extra: string[] }>();
+  for (const v of variants) {
+    const group = groups.get(v.color) ?? { main: [], extra: [] };
+    if (v.barcode) group.main.push(v.barcode);
+    for (const e of v.extraBarcodes ?? []) group.extra.push(e.barcode);
+    groups.set(v.color, group);
+  }
+  return [...groups]
+    .map(([color, g]) => {
+      const codes = [...new Set([...g.main, ...g.extra])];
+      // Real product numbers (EAN/UPC) first: the old POS's own codes such
+      // as "000002557" aren't on the web.
+      return { color, codes: [...codes.filter(isGtin), ...codes.filter((c) => !isGtin(c))] };
+    })
+    .filter((g) => g.codes.length > 0);
+}

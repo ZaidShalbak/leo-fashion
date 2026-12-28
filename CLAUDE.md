@@ -1195,3 +1195,11 @@ fourth mode on `/admin/scan` ("Split sizes", staff-visible) fixes that one tag a
   was English on Arabic pages.
 - Verified on a simulated phone (Arabic, typed tags, sign-in stubbed then reverted) with a real
   imported J&J hoodie: three tags → M/L/XL, finish → "One size" removed. No migration.
+
+Current phase: **"Find photos by barcode" on the product edit page — complete.** Under Photos,
+`FindPhotosByBarcode` links each colour's barcode to a Google Images search (new tab), with the
+colour's other tags under "Nothing found? Try another tag". Staff save a photo and upload it with the
+existing uploader; the site fetches nothing itself (no paid barcode database: poor coverage of
+European clothing tags, and photos still need checking). `barcodesByColor` (`src/lib/barcode.ts`)
+puts real EAN/UPC numbers first, since the old POS's own codes (`000002557`) aren't on the web. The
+hint asks staff to prefer the brand's own site, as other shops' photos belong to them. No migration.

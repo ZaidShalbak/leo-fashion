@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasArabicLetters, isValidBarcode, normalizeBarcode } from "./barcode";
+import { barcodeImageSearchUrl, barcodesByColor, hasArabicLetters, isValidBarcode, normalizeBarcode } from "./barcode";
 import { assignBarcodeSchema } from "./validators/barcode";
 
 describe("normalizeBarcode", () => {
@@ -49,5 +49,27 @@ describe("assignBarcodeSchema", () => {
 
   it("rejects an invalid code", () => {
     expect(assignBarcodeSchema.safeParse({ variantId, barcode: "12" }).success).toBe(false);
+  });
+});
+
+describe("barcode photo search", () => {
+  it("builds a Google Images link for the normalized code", () => {
+    expect(barcodeImageSearchUrl(" ٥٧١٤٩٢٤ ")).toBe("https://www.google.com/search?tbm=isch&q=5714924");
+  });
+
+  it("groups codes by colour, main barcodes first, without duplicates", () => {
+    expect(
+      barcodesByColor([
+        { color: "Navy", barcode: null, extraBarcodes: [{ barcode: "2" }, { barcode: "1" }] },
+        { color: "Navy", barcode: "1" },
+        { color: "Black", barcode: null },
+      ])
+    ).toEqual([{ color: "Navy", codes: ["1", "2"] }]);
+  });
+
+  it("puts real EAN/UPC numbers before the old POS's own codes", () => {
+    expect(
+      barcodesByColor([{ color: "Black", barcode: "000002557", extraBarcodes: [{ barcode: "5715219205065" }] }])
+    ).toEqual([{ color: "Black", codes: ["5715219205065", "000002557"] }]);
   });
 });
