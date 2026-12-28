@@ -27,6 +27,7 @@ describe("getPosMaxDiscountPercent", () => {
       posMaxStaffDiscountPercent: 20,
       posReturnWindowDays: 14,
       pickupEnabled: true,
+      receiptNote: "تبديل خلال 3 أيام",
       shop: {
         address: DEFAULT_SHOP_ADDRESS,
         hours: null,

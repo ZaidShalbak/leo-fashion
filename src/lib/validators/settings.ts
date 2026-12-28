@@ -20,6 +20,7 @@ export const storeSettingsUpdateSchema = z
     // Blank clears the field back to the built-in default (null).
     shopAddress: optionalText(200),
     shopHours: optionalText(200),
+    receiptNote: optionalText(200),
     shopWhatsApp: z
       .string()
       .trim()

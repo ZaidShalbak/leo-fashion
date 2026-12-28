@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
-import { db } from "@/server/db";
 import { requireStaff } from "@/server/auth";
 import { getDayReport } from "@/server/dayReport";
 import { businessDateOf, isBusinessDate, SHOP_TIME_ZONE } from "@/lib/businessDay";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { ReceiptActions } from "@/components/pos/ReceiptActions";
-import { TillPanel } from "@/components/admin/TillPanel";
+import { ShiftControls } from "@/components/admin/ShiftControls";
+import { getSalesOutsideShifts, getShiftsForDate } from "@/server/shifts";
+import { getShiftControlsProps } from "@/server/shiftInfo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "@/i18n/navigation";
@@ -61,15 +62,11 @@ export default async function DayReportPage({
   const date =
     isAdmin && typeof dateParam === "string" && isBusinessDate(dateParam) ? dateParam : today;
 
-  const [report, till] = await Promise.all([
+  const [report, shifts, outside, shiftControls] = await Promise.all([
     getDayReport(date),
-    db.tillDay.findUnique({
-      where: { businessDate: date },
-      include: {
-        openedBy: { select: { name: true, email: true } },
-        closedBy: { select: { name: true, email: true } },
-      },
-    }),
+    getShiftsForDate(date),
+    getSalesOutsideShifts(date),
+    date === today ? getShiftControlsProps(user, locale) : null,
   ]);
 
   const intlLocale = locale === "ar" ? "ar-PS-u-nu-latn" : "en-GB";
@@ -77,8 +74,14 @@ export default async function DayReportPage({
     dateStyle: "full",
     timeZone: "UTC",
   }).format(new Date(`${date}T00:00:00Z`));
+  // 24-hour times: an Arabic "م"/"ص" marker scrambles a "from – to" range.
   const timeLabel = (instant: Date) =>
-    new Intl.DateTimeFormat(intlLocale, { timeStyle: "short", timeZone: SHOP_TIME_ZONE }).format(instant);
+    new Intl.DateTimeFormat(intlLocale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: SHOP_TIME_ZONE,
+    }).format(instant);
 
   const rows: { label: string; cents: number; count?: number; negative?: boolean; strong?: boolean }[] = [
     { label: t("salesCash"), cents: report.inStore.cash.cents, count: report.inStore.cash.count },
@@ -164,26 +167,91 @@ export default async function DayReportPage({
         </Table>
       </section>
 
-      <TillPanel
-        date={date}
-        till={
-          till
-            ? {
-                openingCashCents: till.openingCashCents,
-                openedBy: till.openedBy ? (till.openedBy.name ?? till.openedBy.email) : null,
-                countedCashCents: till.countedCashCents,
-                expectedCashCents: till.expectedCashCents,
-                closedBy: till.closedBy ? (till.closedBy.name ?? till.closedBy.email) : null,
-                closedAt: till.closedAt?.toISOString() ?? null,
-                note: till.note,
-              }
-            : null
-        }
-        cashNetCents={report.cashNetCents}
-        isAdmin={isAdmin}
-        canEdit={isAdmin || date === today}
-        closedAtLabel={till?.closedAt ? timeLabel(till.closedAt) : null}
-      />
+      <section className="space-y-2">
+        <h2 className="text-lg font-semibold">{t("shiftsHeading")}</h2>
+        {shiftControls && <ShiftControls {...shiftControls} className="rounded-md print:hidden" />}
+        {shifts.length === 0 ? (
+          <p className="text-muted-foreground text-sm">{t("noShifts")}</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("shiftColumn")}</TableHead>
+                <TableHead>{t("shiftTime")}</TableHead>
+                <TableHead className="text-end">{t("shiftOpening")}</TableHead>
+                <TableHead className="text-end">{t("shiftCashIn")}</TableHead>
+                <TableHead className="text-end">{t("shiftCashOut")}</TableHead>
+                <TableHead className="text-end">{t("shiftExpected")}</TableHead>
+                <TableHead className="text-end">{t("shiftCounted")}</TableHead>
+                <TableHead className="text-end">{t("shiftDifference")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shifts.map((shift) => {
+                const difference =
+                  shift.countedCashCents === null ? null : shift.countedCashCents - shift.expectedCashCents;
+                const cashOut = shift.figures.refunds.cash.cents + shift.figures.cashOutCents;
+                return (
+                  <TableRow key={shift.id}>
+                    <TableCell>
+                      <p className="font-medium">
+                        {t("shiftName", { number: shift.number })} · {shift.holder ?? t("unknownStaff")}
+                      </p>
+                      <p className="text-muted-foreground text-xs">
+                        {t("shiftSales", { count: shift.figures.sales.count })} ·{" "}
+                        {t("shiftCard")} <Money cents={shift.figures.sales.card.cents} />
+                      </p>
+                      {shift.note && <p className="text-muted-foreground text-xs">“{shift.note}”</p>}
+                    </TableCell>
+                    <TableCell className="text-sm whitespace-nowrap">
+                      <span dir="ltr">
+                        {timeLabel(shift.openedAt)} – {shift.closedAt ? timeLabel(shift.closedAt) : t("shiftNow")}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-end">
+                      <Money cents={shift.openingCashCents} />
+                    </TableCell>
+                    <TableCell className="text-end">
+                      <Money cents={shift.figures.sales.cash.cents} />
+                    </TableCell>
+                    <TableCell className="text-end">
+                      <Money cents={cashOut} negative />
+                    </TableCell>
+                    <TableCell className="text-end">
+                      <Money cents={shift.expectedCashCents} />
+                    </TableCell>
+                    <TableCell className="text-end">
+                      {shift.countedCashCents === null ? (
+                        <span className="text-muted-foreground text-sm">{t("shiftStillOpen")}</span>
+                      ) : (
+                        <Money cents={shift.countedCashCents} />
+                      )}
+                    </TableCell>
+                    <TableCell
+                      className={
+                        difference === null
+                          ? "text-end"
+                          : difference === 0
+                            ? "text-end font-semibold text-green-700"
+                            : difference < 0
+                              ? "text-end font-semibold text-red-700"
+                              : "text-end font-semibold text-amber-700"
+                      }
+                    >
+                      {difference === null ? "—" : <Money cents={difference} />}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+        {outside.count > 0 && (
+          <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            {t("salesOutsideShifts", { count: outside.count })} <Money cents={outside.cents} />
+          </p>
+        )}
+      </section>
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">{t("byStaffHeading")}</h2>

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { Link } from "@/i18n/navigation";
+import { ShiftControls } from "@/components/admin/ShiftControls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
@@ -100,7 +101,9 @@ export function PosScreen({
   locale,
   title,
   maxDiscountPercent,
+  shiftControls,
 }: {
+  shiftControls: React.ComponentProps<typeof ShiftControls>;
   products: PosProduct[];
   staffName: string;
   locale: "en" | "ar";
@@ -349,6 +352,7 @@ export function PosScreen({
           <Link href="/admin">{t("backToAdmin")}</Link>
         </Button>
       </header>
+      <ShiftControls {...shiftControls} className="border-b" />
 
       <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[1fr_26rem]">
         {/* Finding items */}

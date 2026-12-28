@@ -12,11 +12,17 @@ import {
 
 export const STORE_SETTINGS_ID = "singleton";
 
+// Same as the column default in schema.prisma, for a database without the
+// settings row yet.
+const DEFAULT_RECEIPT_NOTE = "تبديل خلال 3 أيام";
+
 export type StoreSettings = {
   salesPageVisible: boolean;
   posMaxStaffDiscountPercent: number;
   posReturnWindowDays: number;
   pickupEnabled: boolean;
+  /** Printed at the bottom of counter receipts; null prints nothing. */
+  receiptNote: string | null;
   /** Shop details with the built-in defaults already filled in. */
   shop: ShopInfo;
   /** The raw admin-entered values (null = using the default), for the settings form. */
@@ -33,6 +39,7 @@ const DEFAULT_SETTINGS: StoreSettings = {
   posMaxStaffDiscountPercent: 20,
   posReturnWindowDays: 14,
   pickupEnabled: true,
+  receiptNote: DEFAULT_RECEIPT_NOTE,
   shop: {
     address: DEFAULT_SHOP_ADDRESS,
     hours: null,
@@ -62,6 +69,7 @@ export async function getStoreSettings(): Promise<StoreSettings> {
         posMaxStaffDiscountPercent: row.posMaxStaffDiscountPercent,
         posReturnWindowDays: row.posReturnWindowDays,
         pickupEnabled: row.pickupEnabled,
+        receiptNote: row.receiptNote || null,
         shop: {
           address: row.shopAddress || DEFAULT_SHOP_ADDRESS,
           hours: row.shopHours || null,

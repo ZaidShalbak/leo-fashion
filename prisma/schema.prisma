@@ -98,13 +98,15 @@ model User {
   addresses        Address[]
   auditLogs        AuditLog[]
   cart             Cart?
-  orders           Order[]        @relation("CustomerOrders")
+  orders           Order[]           @relation("CustomerOrders")
   // In-store sales this staff member/admin rang up at the counter.
-  soldOrders       Order[]        @relation("SoldOrders")
+  soldOrders       Order[]           @relation("SoldOrders")
   // Returns processed and tills opened/closed at the counter (/pos).
-  processedReturns Return[]       @relation("ProcessedReturns")
-  openedTillDays   TillDay[]      @relation("TillOpenedBy")
-  closedTillDays   TillDay[]      @relation("TillClosedBy")
+  processedReturns Return[]          @relation("ProcessedReturns")
+  openedTillDays   TillDay[]         @relation("TillOpenedBy")
+  closedTillDays   TillDay[]         @relation("TillClosedBy")
+  tillShifts       TillShift[]       @relation("TillShiftHolder")
+  tillShiftsClosed TillShift[]       @relation("TillShiftClosedBy")
   purchases        Purchase[]
   supplierPayments SupplierPayment[]
   expenses         Expense[]
@@ -463,7 +465,7 @@ model Order {
   // in_store), deliveryFeeCents is 0. It moves through the same statuses;
   // the UI reads `shipped` as "ready for pickup" and `delivered` as
   // "collected".
-  fulfillment       FulfillmentMethod @default(delivery)
+  fulfillment FulfillmentMethod @default(delivery)
 
   // Shipping address is snapshotted inline at checkout time so the order
   // stays accurate even if the customer later edits/deletes the saved
@@ -760,10 +762,13 @@ model StoreSettings {
   // Shop details shown on the storefront (product page, pickup
   // confirmation, footer). Null means "use the built-in default" from
   // src/server/settings.ts, so nothing changes until an admin edits them.
-  shopAddress    String?
-  shopHours      String?
-  shopWhatsApp   String?
-  shopMapsUrl    String?
+  shopAddress   String?
+  shopHours     String?
+  shopWhatsApp  String?
+  shopMapsUrl   String?
+  // Printed at the bottom of every counter receipt (the exchange policy).
+  // Blank (null) prints nothing. Set on /admin/shop.
+  receiptNote   String? @default("تبديل خلال 3 أيام")
 
   updatedAt DateTime @updatedAt
 }
@@ -812,6 +817,34 @@ model ReturnItem {
 // should be there. expectedCashCents is frozen at closing time; the day
 // report still shows live figures, so a sale made after closing shows up
 // as a mismatch rather than being hidden.
+// A cash-drawer shift. The shop has one drawer, so at most one shift is
+// open at a time (enforced in src/server/actions/admin/shifts.ts). Cash
+// sales, refunds and cash paid out belong to the shift that was open when
+// they were recorded (by time). Replaces TillDay (one count per day), kept
+// only for old rows.
+model TillShift {
+  id                String    @id @default(cuid())
+  // The shop day the shift started on (Asia/Hebron), "YYYY-MM-DD".
+  businessDate      String
+  // 1, 2, … within the day.
+  number            Int
+  // Who is responsible for the drawer during the shift.
+  userId            String?
+  user              User?     @relation("TillShiftHolder", fields: [userId], references: [id], onDelete: SetNull)
+  openingCashCents  Int
+  openedAt          DateTime  @default(now())
+  countedCashCents  Int?
+  // Opening + cash in − cash out during the shift, frozen at closing.
+  expectedCashCents Int?
+  closedByUserId    String?
+  closedBy          User?     @relation("TillShiftClosedBy", fields: [closedByUserId], references: [id], onDelete: SetNull)
+  closedAt          DateTime?
+  note              String?
+
+  @@unique([businessDate, number])
+  @@index([openedAt])
+}
+
 model TillDay {
   id                String    @id @default(cuid())
   // The shop's calendar day (Asia/Hebron), "YYYY-MM-DD".

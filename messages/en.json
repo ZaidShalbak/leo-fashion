@@ -1263,7 +1263,23 @@
     "onlineSummary": "{count, plural, =0 {No orders placed} one {# order placed} other {# orders placed}}",
     "onlineHint": "Shown for reference. Online orders aren't part of the till.",
     "cashOutExpenses": "Cash paid out: expenses",
-    "cashOutSuppliers": "Cash paid to suppliers"
+    "cashOutSuppliers": "Cash paid to suppliers",
+    "shiftsHeading": "Shifts and cash",
+    "noShifts": "No shift was started on this day.",
+    "shiftColumn": "Shift",
+    "shiftTime": "Time",
+    "shiftOpening": "Opening",
+    "shiftCashIn": "Cash sales",
+    "shiftCashOut": "Cash out",
+    "shiftExpected": "Should be",
+    "shiftCounted": "Counted",
+    "shiftDifference": "Difference",
+    "shiftName": "Shift {number}",
+    "shiftSales": "{count, plural, one {# sale} other {# sales}}",
+    "shiftCard": "card",
+    "shiftNow": "now",
+    "shiftStillOpen": "Open",
+    "salesOutsideShifts": "{count, plural, one {# sale was made while no shift was open:} other {# sales were made while no shift was open:}}"
   },
   "AdminScan": {
     "heading": "Camera scan",
@@ -1368,7 +1384,11 @@
     "lowStockEmpty": "Nothing is running low.",
     "openInventory": "Inventory",
     "soldOut": "Sold out",
-    "onlyLeft": "{count, plural, one {Only 1 left} other {Only # left}}"
+    "onlyLeft": "{count, plural, one {Only 1 left} other {Only # left}}",
+    "shiftOpen": "Shift {number} open · {name}",
+    "shiftNone": "No shift open",
+    "statShiftOpenNote": "Cash that should be in the drawer now",
+    "statShiftNoneNote": "Start a shift to track the drawer"
   },
   "BottomTabBar": {
     "label": "Main navigation",
@@ -1428,7 +1448,9 @@
     "mapsUrlHint": "Open the shop in Google Maps, tap Share, and paste the link. Leave blank to keep the current one.",
     "save": "Save",
     "saved": "Saved.",
-    "invalid": "Check the WhatsApp number and map link."
+    "invalid": "Check the WhatsApp number and map link.",
+    "receiptNote": "Note at the bottom of receipts",
+    "receiptNoteHint": "Printed on every shop receipt, e.g. the exchange policy. Leave empty to print nothing."
   },
   "AdminFinance": {
     "error_invalid": "Something is missing or not valid. Check the form and try again.",
@@ -1567,5 +1589,33 @@
   },
   "ConfirmDialog": {
     "cancel": "Cancel"
+  },
+  "AdminShift": {
+    "noneOpen": "No shift is open. Start a shift before selling, so the cash is counted against the right person.",
+    "openStatus": "Shift {number} · {name} · since {time}",
+    "start": "Start shift",
+    "end": "End shift",
+    "askToEnd": "Only the person on this shift (or the owner) can end it.",
+    "startTitle": "Start your shift",
+    "startHint": "Count the cash in the drawer and enter it. It's filled in with the last shift's count; change it if money was added or taken out.",
+    "endTitle": "End your shift",
+    "endHint": "Count all the cash in the drawer and enter the amount. You'll see what it should be after saving.",
+    "openingCash": "Cash in the drawer now (₪)",
+    "countedCash": "Cash counted (₪)",
+    "note": "Note (optional)",
+    "saveCount": "Save count",
+    "cancel": "Cancel",
+    "done": "Done",
+    "endedTitle": "Shift ended",
+    "counted": "Counted",
+    "expected": "Should be",
+    "balanced": "Balanced",
+    "short": "Short",
+    "over": "Extra",
+    "errorAmount": "Enter an amount like 250 or 250.50.",
+    "errorAlreadyOpen": "Another shift is already open. It has to be ended first.",
+    "errorNotYours": "Only the person on this shift or the owner can end it.",
+    "errorAlreadyClosed": "This shift has already ended.",
+    "errorInvalid": "Something isn't right. Please try again."
   }
 }

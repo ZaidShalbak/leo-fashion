@@ -6,6 +6,7 @@ import { requireStaff } from "@/server/auth";
 import { calculateChangeCents } from "@/lib/pos";
 import { SHOP_TIME_ZONE } from "@/lib/businessDay";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
+import { getStoreSettings } from "@/server/settings";
 import { ReceiptActions } from "@/components/pos/ReceiptActions";
 import { ReceiptBarcode } from "@/components/pos/ReceiptBarcode";
 import { receiptLabel } from "@/server/receiptLabel";
@@ -31,12 +32,12 @@ export default async function ReceiptPage({
   const { print } = await searchParams;
   const t = await getTranslations("PosReceipt");
 
-  const order = await db.order.findUnique({ where: { id: orderId }, include: {
+  const [{ receiptNote }, order] = await Promise.all([getStoreSettings(), db.order.findUnique({ where: { id: orderId }, include: {
       items: true,
       soldBy: { select: { name: true } },
       returns: { orderBy: { createdAt: "asc" }, include: { items: true } },
     },
-  });
+  })]);
   if (!order || order.channel !== "in_store") notFound();
 
   const totalCents = order.subtotalCents - order.discountCents;
@@ -52,9 +53,12 @@ export default async function ReceiptPage({
 
   return (
     <div className="flex flex-col items-center gap-4 p-6 print:block print:p-0">
-      <ReceiptActions autoPrint={print === "1"} label={t("print")} />
+      <ReceiptActions autoPrint={print === "1"} label={t("print")} fitTo="receipt" />
 
-      <article className="w-[80mm] bg-white p-4 font-mono text-[13px] leading-snug text-black shadow print:w-full print:max-w-[80mm] print:p-0 print:shadow-none">
+      <article
+        id="receipt"
+        className="w-[80mm] bg-white p-4 font-mono text-[13px] leading-snug text-black shadow print:px-[4mm] print:py-[3mm] print:shadow-none"
+      >
         <header className="mb-3 text-center">
           <p dir="ltr" className="text-lg font-bold tracking-widest">
             LEO FASHION
@@ -155,6 +159,11 @@ export default async function ReceiptPage({
 
         {order.receiptNumber !== null && <ReceiptBarcode receiptNumber={order.receiptNumber} />}
         <p className="mt-2 text-center">{t("thanks")}</p>
+        {receiptNote && (
+          <p className="mt-2 border-t border-dashed border-black pt-2 text-center text-[14px] font-bold">
+            {receiptNote}
+          </p>
+        )}
       </article>
     </div>
   );

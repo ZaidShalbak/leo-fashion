@@ -33,6 +33,7 @@ export default async function AdminShopPage() {
           shopHours: settings.shopOverrides.hours ?? "",
           shopWhatsApp: settings.shopOverrides.whatsApp ?? "",
           shopMapsUrl: settings.shopOverrides.mapsUrl ?? "",
+          receiptNote: settings.receiptNote ?? "",
         }}
         defaults={{
           shopAddress: settings.shop.address,

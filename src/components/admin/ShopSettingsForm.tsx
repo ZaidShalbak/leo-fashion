@@ -15,6 +15,7 @@ type Values = {
   shopHours: string;
   shopWhatsApp: string;
   shopMapsUrl: string;
+  receiptNote: string;
 };
 
 /**
@@ -113,6 +114,18 @@ export function ShopSettingsForm({
           />
           <p className="text-muted-foreground text-sm">{t("mapsUrlHint")}</p>
         </div>
+      </div>
+
+      <div className="bg-card space-y-1.5 rounded-xl border p-5">
+        <Label htmlFor="receiptNote">{t("receiptNote")}</Label>
+        <Input
+          id="receiptNote"
+          dir="auto"
+          value={values.receiptNote}
+          maxLength={200}
+          onChange={(e) => set("receiptNote", e.target.value)}
+        />
+        <p className="text-muted-foreground text-sm">{t("receiptNoteHint")}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

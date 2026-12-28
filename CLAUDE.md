@@ -1203,3 +1203,43 @@ existing uploader; the site fetches nothing itself (no paid barcode database: po
 European clothing tags, and photos still need checking). `barcodesByColor` (`src/lib/barcode.ts`)
 puts real EAN/UPC numbers first, since the old POS's own codes (`000002557`) aren't on the web. The
 hint asks staff to prefer the brand's own site, as other shops' photos belong to them. No migration.
+
+Current phase: **Cash-drawer shifts — complete.** The shop works two shifts a day, so the drawer is
+counted per shift instead of once per day (from the owner's notes after a shop visit). Decisions:
+
+- **`TillShift`** (migration `20261228162949_add_till_shifts`, additive) replaces `TillDay`, which stays in
+  the schema for old rows but is no longer read or written (`till.ts`, `TillPanel` removed). A shift
+  has a holder (`userId`), a per-day `number`, opening cash, and on ending the counted cash, the
+  expected cash frozen at that moment, who ended it and a note.
+- **One drawer, one open shift**: `startShift` (`src/server/actions/admin/shifts.ts`) takes a Postgres
+  advisory lock and refuses (`alreadyOpen`) while any shift is open.
+- **A shift's money is whatever was recorded while it was open** (`getShiftFigures(start, end)`,
+  `src/server/shifts.ts`): counter sales, refunds, and cash paid out for expenses/purchases/supplier
+  payments by `createdAt`, not by their written date, because that's when cash left the drawer. No
+  shift ids on orders/returns, so nothing else changed. Sales made with no shift open still go
+  through (not blocked) and the day report lists them as "made while no shift was open".
+- **Blind count**: `endShift` saves the counted amount and only then returns expected and difference.
+  Only the holder or an admin can end a shift; an admin can also re-count an ended one (expected is
+  recomputed over the same window, audit `shift.recount`). The next shift's opening cash is
+  pre-filled with the last count (`getSuggestedOpeningCents`).
+- `ShiftControls` (start/end strip + dialogs) is on the sale screen, the admin home and the day
+  report; the day report lists each shift (time, opening, cash sales, cash out, expected, counted,
+  difference). Shift times are 24-hour because an Arabic "م/ص" scrambles a "from – to" range.
+- Two roles stay as they are (admin/staff); the owner decided against per-person permissions.
+- **`prisma migrate deploy` must run against production before this branch merges to `main`.**
+
+Current phase: **Shorter receipts + receipt note — complete.** A printed counter receipt came out as a
+full-length page on the 80mm roll (blank paper below the content, plus the browser's own date/URL
+header and footer). Decisions:
+
+- **`ReceiptActions` sizes the page to the receipt** (`fitTo="receipt"`): before printing (button,
+  `?print=1`, or Ctrl+P via `beforeprint`) it measures `#receipt` and writes
+  `@page { size: 80mm <height>mm; margin: 0 }`. Zero margins also drop the browser header/footer,
+  which only print in the margins. The day report and reports pages use `ReceiptActions` without
+  `fitTo` and still print on normal pages. Verified as a one-page 80×88mm PDF; not yet on the shop's
+  printer, whose driver may still need its paper set to the roll / receipt size.
+- **`StoreSettings.receiptNote`** (migration `20261228163759_add_receipt_note`, additive, column default
+  "تبديل خلال 3 أيام", the owner's exchange policy) is printed bold at the bottom of every counter
+  receipt; set on `/admin/shop`, blank prints nothing.
+- The Arabic word for a shift is **شيفت** (owner's choice), not وردية.
+- **`prisma migrate deploy` must run against production before this branch merges to `main`.**
