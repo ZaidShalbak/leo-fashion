@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { db } from "@/server/db";
 import { getPosMaxDiscountPercent } from "@/server/settings";
 import { requireStaff } from "@/server/auth";
+import { getShiftControlsProps } from "@/server/shiftInfo";
 import { localize } from "@/lib/localizedContent";
 import { effectivePriceCents } from "@/lib/cart-totals";
 import { getBestSaleForProduct, getSaleAdjustedPriceCents } from "@/lib/sales";
@@ -64,8 +65,11 @@ export default async function PosPage({ params }: PageProps<"/[locale]/pos">) {
     };
   });
 
+  const shiftControls = await getShiftControlsProps(seller, locale);
+
   return (
     <PosScreen
+      shiftControls={shiftControls}
       products={catalog}
       staffName={seller.name ?? seller.email}
       locale={locale === "ar" ? "ar" : "en"}

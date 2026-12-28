@@ -1203,3 +1203,27 @@ existing uploader; the site fetches nothing itself (no paid barcode database: po
 European clothing tags, and photos still need checking). `barcodesByColor` (`src/lib/barcode.ts`)
 puts real EAN/UPC numbers first, since the old POS's own codes (`000002557`) aren't on the web. The
 hint asks staff to prefer the brand's own site, as other shops' photos belong to them. No migration.
+
+Current phase: **Cash-drawer shifts — complete.** The shop works two shifts a day, so the drawer is
+counted per shift instead of once per day (from the owner's notes after a shop visit). Decisions:
+
+- **`TillShift`** (migration `20261228162949_add_till_shifts`, additive) replaces `TillDay`, which stays in
+  the schema for old rows but is no longer read or written (`till.ts`, `TillPanel` removed). A shift
+  has a holder (`userId`), a per-day `number`, opening cash, and on ending the counted cash, the
+  expected cash frozen at that moment, who ended it and a note.
+- **One drawer, one open shift**: `startShift` (`src/server/actions/admin/shifts.ts`) takes a Postgres
+  advisory lock and refuses (`alreadyOpen`) while any shift is open.
+- **A shift's money is whatever was recorded while it was open** (`getShiftFigures(start, end)`,
+  `src/server/shifts.ts`): counter sales, refunds, and cash paid out for expenses/purchases/supplier
+  payments by `createdAt`, not by their written date, because that's when cash left the drawer. No
+  shift ids on orders/returns, so nothing else changed. Sales made with no shift open still go
+  through (not blocked) and the day report lists them as "made while no shift was open".
+- **Blind count**: `endShift` saves the counted amount and only then returns expected and difference.
+  Only the holder or an admin can end a shift; an admin can also re-count an ended one (expected is
+  recomputed over the same window, audit `shift.recount`). The next shift's opening cash is
+  pre-filled with the last count (`getSuggestedOpeningCents`).
+- `ShiftControls` (start/end strip + dialogs) is on the sale screen, the admin home and the day
+  report; the day report lists each shift (time, opening, cash sales, cash out, expected, counted,
+  difference). Shift times are 24-hour because an Arabic "م/ص" scrambles a "from – to" range.
+- Two roles stay as they are (admin/staff); the owner decided against per-person permissions.
+- **`prisma migrate deploy` must run against production before this branch merges to `main`.**

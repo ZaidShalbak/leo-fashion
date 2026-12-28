@@ -1263,7 +1263,23 @@
     "onlineSummary": "{count, plural, =0 {لا طلبات} one {طلب واحد} two {طلبان} few {# طلبات} many {# طلباً} other {# طلب}}",
     "onlineHint": "للاطلاع فقط. الطلبات الإلكترونية ليست جزءاً من الصندوق.",
     "cashOutExpenses": "مصاريف مدفوعة نقدًا",
-    "cashOutSuppliers": "مدفوع نقدًا للموردين"
+    "cashOutSuppliers": "مدفوع نقدًا للموردين",
+    "shiftsHeading": "الورديات والنقود",
+    "noShifts": "لم تبدأ أي وردية في هذا اليوم.",
+    "shiftColumn": "الوردية",
+    "shiftTime": "الوقت",
+    "shiftOpening": "البداية",
+    "shiftCashIn": "مبيعات نقدية",
+    "shiftCashOut": "نقود خارجة",
+    "shiftExpected": "المفروض",
+    "shiftCounted": "المعدود",
+    "shiftDifference": "الفرق",
+    "shiftName": "الوردية {number}",
+    "shiftSales": "{count, plural, one {عملية بيع واحدة} two {عمليتا بيع} few {# عمليات بيع} other {# عملية بيع}}",
+    "shiftCard": "بطاقة",
+    "shiftNow": "الآن",
+    "shiftStillOpen": "مفتوحة",
+    "salesOutsideShifts": "{count, plural, one {تمت عملية بيع واحدة بدون وردية مفتوحة:} two {تمت عمليتا بيع بدون وردية مفتوحة:} few {تمت # عمليات بيع بدون وردية مفتوحة:} other {تمت # عملية بيع بدون وردية مفتوحة:}}"
   },
   "AdminScan": {
     "heading": "مسح بالكاميرا",
@@ -1368,7 +1384,11 @@
     "lowStockEmpty": "لا يوجد شيء على وشك النفاد.",
     "openInventory": "المخزون",
     "soldOut": "نفد",
-    "onlyLeft": "{count, plural, one {باقي قطعة واحدة} two {باقي قطعتان} few {باقي # قطع} many {باقي # قطعة} other {باقي # قطعة}}"
+    "onlyLeft": "{count, plural, one {باقي قطعة واحدة} two {باقي قطعتان} few {باقي # قطع} many {باقي # قطعة} other {باقي # قطعة}}",
+    "shiftOpen": "الوردية {number} مفتوحة · {name}",
+    "shiftNone": "لا توجد وردية مفتوحة",
+    "statShiftOpenNote": "النقود المفروض وجودها في الدُرج الآن",
+    "statShiftNoneNote": "ابدأ وردية لمتابعة الدُرج"
   },
   "BottomTabBar": {
     "label": "التنقل الرئيسي",
@@ -1567,5 +1587,33 @@
   },
   "ConfirmDialog": {
     "cancel": "إلغاء"
+  },
+  "AdminShift": {
+    "noneOpen": "لا توجد وردية مفتوحة. ابدأ وردية قبل البيع، لتُحسب النقود على الشخص الصحيح.",
+    "openStatus": "الوردية {number} · {name} · منذ {time}",
+    "start": "بدء الوردية",
+    "end": "إنهاء الوردية",
+    "askToEnd": "فقط صاحب هذه الوردية (أو المالك) يمكنه إنهاؤها.",
+    "startTitle": "ابدأ ورديتك",
+    "startHint": "عُدّ النقود في الدُرج وأدخل المبلغ. المبلغ معبأ من عدّ الوردية السابقة؛ غيّره إذا أُضيف مال أو أُخذ منه.",
+    "endTitle": "أنهِ ورديتك",
+    "endHint": "عُدّ كل النقود في الدُرج وأدخل المبلغ. سترى المبلغ المفروض بعد الحفظ.",
+    "openingCash": "النقود في الدُرج الآن (₪)",
+    "countedCash": "النقود المعدودة (₪)",
+    "note": "ملاحظة (اختياري)",
+    "saveCount": "حفظ العدّ",
+    "cancel": "إلغاء",
+    "done": "تم",
+    "endedTitle": "انتهت الوردية",
+    "counted": "المعدود",
+    "expected": "المفروض",
+    "balanced": "مطابق",
+    "short": "نقص",
+    "over": "زيادة",
+    "errorAmount": "أدخل مبلغًا مثل 250 أو 250.50.",
+    "errorAlreadyOpen": "هناك وردية مفتوحة. يجب إنهاؤها أولًا.",
+    "errorNotYours": "فقط صاحب هذه الوردية أو المالك يمكنه إنهاؤها.",
+    "errorAlreadyClosed": "هذه الوردية انتهت مسبقًا.",
+    "errorInvalid": "حدث خطأ. حاول مرة أخرى."
   }
 }

@@ -1,0 +1,161 @@
+import "server-only";
+
+import { db } from "@/server/db";
+import { businessDayRange } from "@/lib/businessDay";
+
+type Totals = { count: number; cents: number };
+
+export type ShiftFigures = {
+  sales: { count: number; totalCents: number; cash: Totals; card: Totals };
+  refunds: { count: number; cash: Totals; card: Totals };
+  /** Cash paid out of the drawer: expenses, and suppliers paid in cash. */
+  cashOutCents: number;
+  /** Cash in − cash out: what the drawer should have gained. */
+  cashNetCents: number;
+};
+
+/**
+ * Counter sales, refunds and cash paid out recorded between two moments.
+ * A shift's money is everything recorded while it was open, whatever date
+ * an expense or purchase was written down for: that's when the cash left
+ * the drawer.
+ */
+export async function getShiftFigures(start: Date, end: Date): Promise<ShiftFigures> {
+  const createdAt = { gte: start, lt: end };
+  const [sales, returns, expenses, purchases, payments] = await Promise.all([
+    db.order.findMany({
+      where: { channel: "in_store", createdAt },
+      select: { subtotalCents: true, discountCents: true, paymentMethod: true },
+    }),
+    db.return.findMany({ where: { createdAt }, select: { refundCents: true, refundMethod: true } }),
+    db.expense.aggregate({ where: { createdAt, method: "cash" }, _sum: { amountCents: true } }),
+    db.purchase.aggregate({ where: { createdAt, paidMethod: "cash" }, _sum: { paidCents: true } }),
+    db.supplierPayment.aggregate({ where: { createdAt, method: "cash" }, _sum: { amountCents: true } }),
+  ]);
+
+  const figures: ShiftFigures = {
+    sales: { count: 0, totalCents: 0, cash: { count: 0, cents: 0 }, card: { count: 0, cents: 0 } },
+    refunds: { count: 0, cash: { count: 0, cents: 0 }, card: { count: 0, cents: 0 } },
+    cashOutCents:
+      (expenses._sum.amountCents ?? 0) + (purchases._sum.paidCents ?? 0) + (payments._sum.amountCents ?? 0),
+    cashNetCents: 0,
+  };
+  for (const sale of sales) {
+    const total = sale.subtotalCents - sale.discountCents;
+    figures.sales.count += 1;
+    figures.sales.totalCents += total;
+    const method = sale.paymentMethod === "card" ? figures.sales.card : figures.sales.cash;
+    method.count += 1;
+    method.cents += total;
+  }
+  for (const ret of returns) {
+    figures.refunds.count += 1;
+    const method = ret.refundMethod === "card" ? figures.refunds.card : figures.refunds.cash;
+    method.count += 1;
+    method.cents += ret.refundCents;
+  }
+  figures.cashNetCents = figures.sales.cash.cents - figures.refunds.cash.cents - figures.cashOutCents;
+  return figures;
+}
+
+const shiftInclude = {
+  user: { select: { name: true, email: true } },
+  closedBy: { select: { name: true, email: true } },
+} as const;
+
+export type ShiftRow = {
+  id: string;
+  businessDate: string;
+  number: number;
+  userId: string | null;
+  holder: string | null;
+  openingCashCents: number;
+  openedAt: Date;
+  closedAt: Date | null;
+  closedBy: string | null;
+  countedCashCents: number | null;
+  /** Frozen at closing; live (opening + figures so far) while open. */
+  expectedCashCents: number;
+  note: string | null;
+  figures: ShiftFigures;
+};
+
+type ShiftWithPeople = NonNullable<Awaited<ReturnType<typeof findShift>>>;
+function findShift(id: string) {
+  return db.tillShift.findUnique({ where: { id }, include: shiftInclude });
+}
+
+async function toRow(shift: ShiftWithPeople): Promise<ShiftRow> {
+  const figures = await getShiftFigures(shift.openedAt, shift.closedAt ?? new Date());
+  const person = (p: { name: string | null; email: string } | null) => (p ? (p.name ?? p.email) : null);
+  return {
+    id: shift.id,
+    businessDate: shift.businessDate,
+    number: shift.number,
+    userId: shift.userId,
+    holder: person(shift.user),
+    openingCashCents: shift.openingCashCents,
+    openedAt: shift.openedAt,
+    closedAt: shift.closedAt,
+    closedBy: person(shift.closedBy),
+    countedCashCents: shift.countedCashCents,
+    expectedCashCents: shift.expectedCashCents ?? shift.openingCashCents + figures.cashNetCents,
+    note: shift.note,
+    figures,
+  };
+}
+
+/** The shift that is open now, if any (there is at most one). */
+export async function getOpenShift(): Promise<ShiftRow | null> {
+  const shift = await db.tillShift.findFirst({
+    where: { closedAt: null },
+    orderBy: { openedAt: "desc" },
+    include: shiftInclude,
+  });
+  return shift ? toRow(shift) : null;
+}
+
+/** Every shift started on a shop day, in order. */
+export async function getShiftsForDate(date: string): Promise<ShiftRow[]> {
+  const shifts = await db.tillShift.findMany({
+    where: { businessDate: date },
+    orderBy: { number: "asc" },
+    include: shiftInclude,
+  });
+  return Promise.all(shifts.map(toRow));
+}
+
+/**
+ * Counter sales on a shop day that no shift covered (made while no shift
+ * was open), so the day report can point them out.
+ */
+export async function getSalesOutsideShifts(date: string): Promise<Totals> {
+  const { start, end } = businessDayRange(date);
+  const [sales, shifts] = await Promise.all([
+    db.order.findMany({
+      where: { channel: "in_store", createdAt: { gte: start, lt: end } },
+      select: { createdAt: true, subtotalCents: true, discountCents: true },
+    }),
+    db.tillShift.findMany({
+      where: { openedAt: { lt: end }, OR: [{ closedAt: null }, { closedAt: { gt: start } }] },
+      select: { openedAt: true, closedAt: true },
+    }),
+  ]);
+  const now = new Date();
+  const outside = sales.filter(
+    (sale) => !shifts.some((s) => sale.createdAt >= s.openedAt && sale.createdAt < (s.closedAt ?? now))
+  );
+  return { count: outside.length, cents: outside.reduce((sum, s) => sum + s.subtotalCents - s.discountCents, 0) };
+}
+
+/** What the next shift probably starts with: the last count. */
+export async function getSuggestedOpeningCents(): Promise<number | null> {
+  const last = await db.tillShift.findFirst({
+    where: { closedAt: { not: null } },
+    orderBy: { closedAt: "desc" },
+    select: { countedCashCents: true },
+  });
+  return last?.countedCashCents ?? null;
+}
+
+export { findShift, toRow };

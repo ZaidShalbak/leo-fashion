@@ -15,6 +15,9 @@ import { Link } from "@/i18n/navigation";
 import { requireStaff } from "@/server/auth";
 import { db } from "@/server/db";
 import { getDayReport } from "@/server/dayReport";
+import { getShiftControlsProps } from "@/server/shiftInfo";
+import { getOpenShift } from "@/server/shifts";
+import { ShiftControls } from "@/components/admin/ShiftControls";
 import { businessDateOf, SHOP_TIME_ZONE } from "@/lib/businessDay";
 import { LOW_STOCK_THRESHOLD } from "@/lib/inventory";
 import { calculateTotalCents } from "@/lib/cart-totals";
@@ -98,9 +101,10 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
     product: { status: { not: "archived" as const } },
   };
 
-  const [report, till, waitingCount, attentionOrders, lowStockCount, lowStock] = await Promise.all([
+  const [report, shift, shiftControls, waitingCount, attentionOrders, lowStockCount, lowStock] = await Promise.all([
     getDayReport(today),
-    db.tillDay.findUnique({ where: { businessDate: today } }),
+    getOpenShift(),
+    getShiftControlsProps(user, locale),
     db.order.count({ where: { channel: "online", status: "pending" } }),
     db.order.findMany({
       where: { channel: "online", status: { in: ["pending", "processing"] } },
@@ -151,8 +155,6 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
       timeZone: SHOP_TIME_ZONE,
     }).format(instant);
 
-  const tillOpen = till !== null && till.closedAt === null;
-  const expectedCashCents = till ? till.openingCashCents + report.cashNetCents : 0;
   const firstName = user.name?.trim().split(/\s+/)[0];
 
   return (
@@ -165,7 +167,9 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
           <p className="text-muted-foreground mt-1">
             {dateLabel}
             {" · "}
-            {till === null ? t("tillNotOpened") : tillOpen ? t("tillOpen") : t("tillClosed")}
+            {shift
+              ? t("shiftOpen", { number: shift.number, name: shift.holder ?? "—" })
+              : t("shiftNone")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -195,6 +199,8 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
         </div>
       </div>
 
+      <ShiftControls {...shiftControls} className="rounded-lg" />
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           href="/admin/orders?channel=online&status=pending"
@@ -214,14 +220,8 @@ export default async function AdminHomePage({ params }: PageProps<"/[locale]/adm
         <StatCard
           href="/admin/day-report"
           label={t("statTill")}
-          value={till ? <Money cents={tillOpen ? expectedCashCents : (till.countedCashCents ?? 0)} /> : "—"}
-          note={
-            till === null
-              ? t("statTillNotOpenedNote")
-              : tillOpen
-                ? t("statTillOpenNote")
-                : t("statTillClosedNote")
-          }
+          value={shift ? <Money cents={shift.expectedCashCents} /> : "—"}
+          note={shift ? t("statShiftOpenNote") : t("statShiftNoneNote")}
           Icon={WalletIcon}
         />
         <StatCard
