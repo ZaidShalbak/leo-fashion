@@ -1,7 +1,41 @@
 import { describe, expect, it } from "vitest";
 
-import { calculateChangeCents, calculatePosTotals, quickCashAmountsCents } from "./pos";
+import {
+  calculateChangeCents,
+  calculatePosTotals,
+  calculatePosTotalsForAmount,
+  formatDiscountPercent,
+  maxDiscountCents,
+  quickCashAmountsCents,
+} from "./pos";
 import { inStoreSaleSchema } from "./validators/pos";
+
+describe("amount discounts", () => {
+  it("takes the amount off and works out its share", () => {
+    expect(calculatePosTotalsForAmount(98000, 13000)).toEqual({
+      subtotalCents: 98000,
+      discountCents: 13000,
+      totalCents: 85000,
+      discountPercent: (13000 * 100) / 98000,
+    });
+  });
+
+  it("never takes off more than the subtotal", () => {
+    expect(calculatePosTotalsForAmount(5000, 9000)).toMatchObject({ discountCents: 5000, totalCents: 0 });
+    expect(calculatePosTotalsForAmount(0, 100)).toMatchObject({ discountCents: 0, discountPercent: 0 });
+  });
+
+  it("allows exactly what the limit's percentage gives", () => {
+    expect(maxDiscountCents(98000, 20)).toBe(19600);
+    expect(maxDiscountCents(6210, 15)).toBe(932);
+  });
+
+  it("formats the share with at most one decimal", () => {
+    expect(formatDiscountPercent((13000 * 100) / 98000)).toBe("13.3");
+    expect(formatDiscountPercent(20)).toBe("20");
+    expect(formatDiscountPercent(12.96)).toBe("13");
+  });
+});
 
 describe("calculatePosTotals", () => {
   it("applies no discount at 0%", () => {

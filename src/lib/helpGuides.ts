@@ -90,8 +90,8 @@ const GUIDES: HelpGuideSource[] = [
         en: "Change the quantity with + and − under “Current sale” if needed.",
       },
       {
-        ar: "للخصم اختر نسبة تحت «الخصم»، أو «خصم مخصص».",
-        en: "For a discount, pick a percentage under “Discount”, or a “Custom discount”.",
+        ar: "للخصم اختر نسبة تحت «الخصم»، أو اكتب نسبة في «نسبة أخرى»، أو مبلغًا بالشيكل في «أو مبلغ» (مثلًا 130 ليصبح مجموع 980 هو 850).",
+        en: "For a discount, pick a percentage under “Discount”, type one in “Other %”, or an amount in shekels in “or amount” (e.g. 130 to bring 980 down to 850).",
       },
       {
         ar: "اختر «نقداً» أو «بطاقة». للنقد اختر المبلغ المستلم أو اكتبه، فيظهر الباقي.",

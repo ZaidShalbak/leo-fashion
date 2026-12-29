@@ -10,7 +10,7 @@ import { logAudit } from "@/server/audit";
 import { inStoreSaleSchema, type InStoreSaleInput } from "@/lib/validators/pos";
 import { calculateSubtotalCents, effectivePriceCents } from "@/lib/cart-totals";
 import { getBestSaleForProduct, getSaleAdjustedPriceCents } from "@/lib/sales";
-import { calculateChangeCents, calculatePosTotals } from "@/lib/pos";
+import { calculateChangeCents, calculatePosTotals, calculatePosTotalsForAmount, maxDiscountCents } from "@/lib/pos";
 
 // Error codes, translated on the sale screen (messages/*.json → Pos), for
 // the same reason as the barcode actions: the counter runs in Arabic too.
@@ -141,10 +141,23 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
         });
       }
 
-      const { subtotalCents, discountCents, totalCents } = calculatePosTotals(
-        calculateSubtotalCents(items),
-        data.discountPercent
-      );
+      const itemsSubtotalCents = calculateSubtotalCents(items);
+      // An amount discount is checked against the limit here, once the real
+      // subtotal (from database prices) is known.
+      if (
+        data.discountAmountCents !== undefined &&
+        data.discountAmountCents > maxDiscountCents(itemsSubtotalCents, maxDiscountPercent)
+      ) {
+        throw new InStoreSaleError("discountTooHigh");
+      }
+      const { subtotalCents, discountCents, totalCents } =
+        data.discountAmountCents !== undefined
+          ? calculatePosTotalsForAmount(itemsSubtotalCents, data.discountAmountCents)
+          : calculatePosTotals(itemsSubtotalCents, data.discountPercent);
+      // A percentage is kept only when one was chosen: an amount discount's
+      // share is rarely a whole number, and receipts show the amount anyway.
+      const discountPercentSnapshot =
+        data.discountAmountCents === undefined && data.discountPercent > 0 ? data.discountPercent : null;
 
       const cashReceivedCents =
         data.paymentMethod === "cash" ? (data.cashReceivedCents ?? null) : null;
@@ -169,7 +182,7 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
           cashReceivedCents,
           subtotalCents,
           discountCents,
-          discountPercentSnapshot: data.discountPercent > 0 ? data.discountPercent : null,
+          discountPercentSnapshot,
           // No address for a counter sale: only the optional customer
           // details go in, see Order.channel in schema.prisma.
           shippingName: data.customerName ?? "",
@@ -194,7 +207,8 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
             totalCents,
             paymentMethod: data.paymentMethod,
             lines: items.length,
-            discountPercent: data.discountPercent,
+            discountPercent: discountPercentSnapshot,
+            discountAmountCents: data.discountAmountCents ?? null,
             discountCents,
           },
         },
@@ -209,7 +223,12 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
     return { success: true, ...result };
   } catch (error) {
     if (error instanceof InStoreSaleError) {
-      return { success: false, code: error.code, item: error.item };
+      return {
+        success: false,
+        code: error.code,
+        item: error.item,
+        ...(error.code === "discountTooHigh" ? { maxDiscountPercent } : {}),
+      };
     }
     throw error;
   }

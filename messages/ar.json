@@ -684,7 +684,11 @@
     "errorGeneric": "تعذّر حفظ البيع. حاول مجدداً.",
     "discountLimit": "يمكن للموظفين إعطاء خصم حتى {percent}%.",
     "errorDiscountTooHigh": "الخصم أعلى من حد الموظفين ({percent}%). اطلب من المدير.",
-    "returns": "المرتجعات"
+    "returns": "المرتجعات",
+    "discountAmount": "خصم بالمبلغ (₪)",
+    "discountAmountCapped": "الحد الأعلى للخصم على هذا البيع {amount}، فطُبّق هذا المبلغ.",
+    "otherPercent": "نسبة أخرى",
+    "orAmount": "أو مبلغ"
   },
   "PosReceipt": {
     "print": "طباعة",
@@ -703,7 +707,8 @@
     "servedBy": "البائع: {name}",
     "returnHeading": "إرجاع بتاريخ {date}",
     "refundCash": "تم الاسترداد نقداً",
-    "refundCard": "تم الاسترداد إلى البطاقة"
+    "refundCard": "تم الاسترداد إلى البطاقة",
+    "discountPlain": "الخصم"
   },
   "AdminStaff": {
     "metaTitle": "الموظفون",

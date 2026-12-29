@@ -21,6 +21,10 @@ export const inStoreSaleSchema = z
       .max(100),
     // Any whole percentage the staff member enters at the counter.
     discountPercent: z.number().int().min(0).max(100).default(0),
+    // Or a discount in agorot (e.g. ₪130 off ₪980 to make it ₪850). When
+    // given, it replaces discountPercent; the staff limit still applies as a
+    // percentage of the subtotal (see maxDiscountCents).
+    discountAmountCents: z.number().int().min(1).max(100_000_00).optional(),
     paymentMethod: z.enum(["cash", "card"]),
     // Cash handed over, in agorot. Optional even for cash (staff may skip
     // it); ignored for card.

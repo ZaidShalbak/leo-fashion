@@ -300,6 +300,34 @@ describe("staff sales and the discount limit", () => {
     expect(await stock(teeM)).toBe(before);
   });
 
+  it("takes an amount discount off, recording no percentage, within the limit", async () => {
+    actAs(staffUser);
+    // 62.10 → 52.80 is 9.30 off (15% would be 9.32, so this is allowed).
+    const result = await createInStoreSale({
+      lines: [{ variantId: teeM, quantity: 1 }],
+      discountAmountCents: 930,
+      paymentMethod: "card",
+    });
+    expect(result).toMatchObject({ success: true, totalCents: 5280 });
+    if (!result.success) return;
+    const order = await db.order.findUniqueOrThrow({ where: { id: result.orderId } });
+    expect(order).toMatchObject({ discountCents: 930, discountPercentSnapshot: null });
+    const audit = await db.auditLog.findFirst({
+      where: { actorUserId: staffUser.id, action: "order.in_store_sale", targetId: result.orderId },
+    });
+    expect(audit?.metadata).toMatchObject({ discountAmountCents: 930, discountCents: 930, discountPercent: null });
+  });
+
+  it("refuses an amount discount over the staff limit without touching stock", async () => {
+    actAs(staffUser);
+    const before = await stock(teeM);
+    // The limit is 15% of 62.10 = 9.32.
+    expect(
+      await createInStoreSale({ lines: [{ variantId: teeM, quantity: 1 }], discountAmountCents: 933, paymentMethod: "card" })
+    ).toEqual({ success: false, code: "discountTooHigh", maxDiscountPercent: 15 });
+    expect(await stock(teeM)).toBe(before);
+  });
+
   it("doesn't limit admins", async () => {
     actAs(adminUser);
     const result = await createInStoreSale({

@@ -16,6 +16,33 @@ export function calculatePosTotals(subtotalCents: number, discountPercent: numbe
   return { subtotalCents, discountCents, totalCents: subtotalCents - discountCents };
 }
 
+/**
+ * A whole-sale discount given as an amount, never more than the subtotal.
+ * `discountPercent` is the share it works out to, for display only.
+ */
+export function calculatePosTotalsForAmount(
+  subtotalCents: number,
+  discountAmountCents: number
+): PosTotals & { discountPercent: number } {
+  const discountCents = Math.min(subtotalCents, Math.max(0, Math.trunc(discountAmountCents)));
+  const discountPercent = subtotalCents > 0 ? (discountCents * 100) / subtotalCents : 0;
+  return { subtotalCents, discountCents, totalCents: subtotalCents - discountCents, discountPercent };
+}
+
+/**
+ * The largest amount discount allowed under a percentage limit: the same
+ * amount the limit's own percentage button gives, so the two never disagree.
+ */
+export function maxDiscountCents(subtotalCents: number, maxDiscountPercent: number): number {
+  return calculatePosTotals(subtotalCents, maxDiscountPercent).discountCents;
+}
+
+/** A discount share for display: 13, 13.3 (one decimal, never "13.0"). */
+export function formatDiscountPercent(percent: number): string {
+  const rounded = Math.round(percent * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
 /** Change to hand back for a cash payment; null when not enough cash was given. */
 export function calculateChangeCents(totalCents: number, cashReceivedCents: number): number | null {
   return cashReceivedCents >= totalCents ? cashReceivedCents - totalCents : null;
