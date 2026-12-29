@@ -21,6 +21,11 @@ import { defineRouting } from "next-intl/routing";
 export const routing = defineRouting({
   locales: ["en", "ar"],
   defaultLocale: "ar",
+  // An unprefixed address always opens in Arabic, whatever the phone's
+  // language or an earlier choice: many customers here have phones set to
+  // English but shop in Arabic. English stays one tap away in the switcher,
+  // and /en/... links keep their language.
+  localeDetection: false,
 });
 
 export type AppLocale = (typeof routing.locales)[number];

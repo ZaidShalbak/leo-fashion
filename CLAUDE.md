@@ -1292,3 +1292,8 @@ day) to type a discount in shekels so totals come out round, e.g. ₪130 off ₪
   rarely whole); the receipt then prints plain "الخصم", and the sale screen shows the share with one
   decimal (`formatDiscountPercent`). Returns, reports and analytics already work from
   `discountCents`, so nothing else changed. No migration.
+
+Current phase: **Always open in Arabic — complete.** `localeDetection: false` in `src/i18n/routing.ts`:
+an unprefixed address (`/`, `/cart`, …) always redirects to `/ar/…`, ignoring the browser's
+`Accept-Language` and the `NEXT_LOCALE` cookie, because many local customers have phones set to
+English but shop in Arabic. `/en/…` links and the language switcher work as before. No migration.
