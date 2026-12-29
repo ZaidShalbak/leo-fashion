@@ -1279,3 +1279,16 @@ owner's notes. Decisions:
   back to shift / sale / online orders) and opens them in a dialog, so a sale or count in progress
   isn't lost. A new page with its own flow should get an entry in `GUIDES_BY_PATH`.
 - No migration.
+
+Current phase: **Counter discount as an amount — complete.** Staff asked (after the first real test
+day) to type a discount in shekels so totals come out round, e.g. ₪130 off ₪980 → ₪850. Decisions:
+
+- `inStoreSaleSchema.discountAmountCents` (optional) replaces `discountPercent` when given. The staff
+  limit still applies as a percentage: `maxDiscountCents(subtotal, limit)` (`src/lib/pos.ts`) is
+  exactly what the limit's own percentage button gives, checked in `createInStoreSale` against the
+  subtotal from database prices (`discountTooHigh`). The sale screen caps a typed amount at that
+  limit and says so, so what's shown is what's charged.
+- An amount sale stores `discountCents` only, with `discountPercentSnapshot` **null** (its share is
+  rarely whole); the receipt then prints plain "الخصم", and the sale screen shows the share with one
+  decimal (`formatDiscountPercent`). Returns, reports and analytics already work from
+  `discountCents`, so nothing else changed. No migration.

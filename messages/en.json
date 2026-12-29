@@ -684,7 +684,11 @@
     "errorGeneric": "The sale couldn't be saved. Please try again.",
     "discountLimit": "Staff can give up to {percent}% off.",
     "errorDiscountTooHigh": "The discount is over the {percent}% staff limit. Ask an admin.",
-    "returns": "Returns"
+    "returns": "Returns",
+    "discountAmount": "Discount amount (₪)",
+    "discountAmountCapped": "The most you can take off this sale is {amount}, so that was applied.",
+    "otherPercent": "Other %",
+    "orAmount": "or amount"
   },
   "PosReceipt": {
     "print": "Print",
@@ -703,7 +707,8 @@
     "servedBy": "Served by: {name}",
     "returnHeading": "Returned {date}",
     "refundCash": "Refunded in cash",
-    "refundCard": "Refunded to card"
+    "refundCard": "Refunded to card",
+    "discountPlain": "Discount"
   },
   "AdminStaff": {
     "metaTitle": "Staff",

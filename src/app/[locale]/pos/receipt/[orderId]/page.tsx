@@ -98,7 +98,11 @@ export default async function ReceiptPage({
           </div>
           {order.discountCents > 0 && (
             <div className="flex justify-between">
-              <dt>{t("discount", { percent: order.discountPercentSnapshot ?? 0 })}</dt>
+              <dt>
+                {order.discountPercentSnapshot
+                  ? t("discount", { percent: order.discountPercentSnapshot })
+                  : t("discountPlain")}
+              </dt>
               <dd>
                 −<Money cents={order.discountCents} />
               </dd>

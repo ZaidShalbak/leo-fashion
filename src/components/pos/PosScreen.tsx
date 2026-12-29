@@ -24,7 +24,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { normalizeBarcode } from "@/lib/barcode";
-import { calculateChangeCents, calculatePosTotals, quickCashAmountsCents } from "@/lib/pos";
+import {
+  calculateChangeCents,
+  calculatePosTotals,
+  calculatePosTotalsForAmount,
+  formatDiscountPercent,
+  maxDiscountCents,
+  quickCashAmountsCents,
+} from "@/lib/pos";
 import { lookupBarcode } from "@/server/actions/admin/barcodes";
 import { createInStoreSale, type InStoreSaleResult } from "@/server/actions/admin/pos";
 import { barcodeErrorMessage } from "@/components/admin/barcodeErrors";
@@ -123,6 +130,8 @@ export function PosScreen({
   const [notice, setNotice] = useState<Notice>(null);
   const [discountPercent, setDiscountPercent] = useState(0);
   const [customDiscount, setCustomDiscount] = useState("");
+  // A discount typed in shekels instead of a percentage ("" = not used).
+  const [discountAmountInput, setDiscountAmountInput] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "card">("cash");
   const [cashInput, setCashInput] = useState("");
   const [customerName, setCustomerName] = useState("");
@@ -163,7 +172,17 @@ export function PosScreen({
   }, [products, query, brand]);
 
   const subtotalCents = cart.reduce((sum, l) => sum + l.priceCents * l.quantity, 0);
-  const totals = calculatePosTotals(subtotalCents, discountPercent);
+  // An amount discount never goes above the staff limit: typing more shows
+  // the limit and applies it, so what the screen shows is what's charged.
+  const discountLimitCents = maxDiscountCents(subtotalCents, maxDiscountPercent);
+  const typedDiscountCents = discountAmountInput === "" ? null : parseShekels(discountAmountInput);
+  const discountAmountCents =
+    typedDiscountCents === null ? null : Math.min(typedDiscountCents, discountLimitCents);
+  const discountOverLimit = typedDiscountCents !== null && typedDiscountCents > discountLimitCents;
+  const totals =
+    discountAmountCents !== null
+      ? calculatePosTotalsForAmount(subtotalCents, discountAmountCents)
+      : { ...calculatePosTotals(subtotalCents, discountPercent), discountPercent };
   const cashCents = parseShekels(cashInput);
   const changeCents =
     paymentMethod === "cash" && cashCents !== null
@@ -275,6 +294,7 @@ export function PosScreen({
     setCart([]);
     setDiscountPercent(0);
     setCustomDiscount("");
+    setDiscountAmountInput("");
     setPaymentMethod("cash");
     setCashInput("");
     setCustomerName("");
@@ -289,7 +309,9 @@ export function PosScreen({
     startTransition(async () => {
       const result = await createInStoreSale({
         lines: cart.map((l) => ({ variantId: l.variantId, quantity: l.quantity })),
-        discountPercent,
+        discountPercent: discountAmountCents !== null ? 0 : discountPercent,
+        discountAmountCents:
+          discountAmountCents !== null && discountAmountCents > 0 ? discountAmountCents : undefined,
         paymentMethod,
         cashReceivedCents: paymentMethod === "cash" ? (cashCents ?? undefined) : undefined,
         customerName,
@@ -526,33 +548,71 @@ export function PosScreen({
                     key={pct}
                     type="button"
                     size="sm"
-                    variant={discountPercent === pct && customDiscount === "" ? "default" : "outline"}
+                    variant={
+                      discountPercent === pct && customDiscount === "" && discountAmountInput === ""
+                        ? "default"
+                        : "outline"
+                    }
                     className="h-9 min-w-12"
                     onClick={() => {
                       setDiscountPercent(pct);
                       setCustomDiscount("");
+                      setDiscountAmountInput("");
                     }}
                   >
                     {pct === 0 ? t("noDiscount") : `${pct}%`}
                   </Button>
                 ))}
-                <Input
-                  dir="ltr"
-                  inputMode="numeric"
-                  aria-label={t("customDiscount")}
-                  placeholder="%"
-                  value={customDiscount}
-                  onChange={(e) => {
-                    const value = normalizeBarcode(e.target.value).replace(/\D/g, "").slice(0, 3);
-                    // Typing above the limit snaps to the limit, so what's
-                    // shown is what will be applied.
-                    const percent = value === "" ? 0 : Math.min(maxDiscountPercent, Number(value));
-                    setCustomDiscount(value === "" ? "" : String(percent));
-                    setDiscountPercent(percent);
-                  }}
-                  className="h-9 w-16"
-                />
               </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <label className="flex items-center gap-2 text-sm">
+                  <span className="text-muted-foreground">{t("otherPercent")}</span>
+                  <Input
+                    dir="ltr"
+                    inputMode="numeric"
+                    aria-label={t("customDiscount")}
+                    placeholder="%"
+                    value={customDiscount}
+                    onChange={(e) => {
+                      const value = normalizeBarcode(e.target.value).replace(/\D/g, "").slice(0, 3);
+                      // Typing above the limit snaps to the limit, so what's
+                      // shown is what will be applied.
+                      const percent = value === "" ? 0 : Math.min(maxDiscountPercent, Number(value));
+                      setCustomDiscount(value === "" ? "" : String(percent));
+                      setDiscountPercent(percent);
+                      setDiscountAmountInput("");
+                    }}
+                    className="h-9 w-16"
+                  />
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <span className="text-muted-foreground">{t("orAmount")}</span>
+                  <Input
+                    dir="ltr"
+                    inputMode="decimal"
+                    aria-label={t("discountAmount")}
+                    placeholder="₪"
+                    value={discountAmountInput}
+                    onChange={(e) => {
+                      const value = normalizeBarcode(e.target.value)
+                        .replace(",", ".")
+                        .replace(/[^\d.]/g, "")
+                        .slice(0, 9);
+                      setDiscountAmountInput(value);
+                      if (value !== "") {
+                        setDiscountPercent(0);
+                        setCustomDiscount("");
+                      }
+                    }}
+                    className={cn("h-9 w-24", discountOverLimit && "border-amber-500")}
+                  />
+                </label>
+              </div>
+              {discountOverLimit && (
+                <p className="text-xs text-amber-700">
+                  {t("discountAmountCapped", { amount: formatPriceCents(discountLimitCents) })}
+                </p>
+              )}
               {maxDiscountPercent < 100 && (
                 <p className="text-muted-foreground text-xs">
                   {t("discountLimit", { percent: maxDiscountPercent })}
@@ -570,7 +630,7 @@ export function PosScreen({
               </div>
               {totals.discountCents > 0 && (
                 <div className="flex justify-between text-green-700">
-                  <dt>{t("discountLine", { percent: discountPercent })}</dt>
+                  <dt>{t("discountLine", { percent: formatDiscountPercent(totals.discountPercent) })}</dt>
                   <dd>
                     −<Price cents={totals.discountCents} />
                   </dd>
