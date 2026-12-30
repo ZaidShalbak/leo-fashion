@@ -14,6 +14,8 @@ export type ShiftFigures = {
   refunds: { count: number; cash: Totals; card: Totals };
   /** Cash paid out of the drawer: expenses, and suppliers paid in cash. */
   cashOutCents: number;
+  /** Cash the owner took out (سحب): off the drawer, not an expense. */
+  withdrawals: Totals;
   /** Cash in − cash out: what the drawer should have gained. */
   cashNetCents: number;
 };
@@ -26,7 +28,7 @@ export type ShiftFigures = {
  */
 export async function getShiftFigures(start: Date, end: Date): Promise<ShiftFigures> {
   const createdAt = { gte: start, lt: end };
-  const [sales, returns, expenses, purchases, payments, creditPayments] = await Promise.all([
+  const [sales, returns, expenses, purchases, payments, creditPayments, withdrawals] = await Promise.all([
     db.order.findMany({
       where: { channel: "in_store", createdAt },
       select: { subtotalCents: true, discountCents: true, paymentMethod: true },
@@ -39,6 +41,7 @@ export async function getShiftFigures(start: Date, end: Date): Promise<ShiftFigu
     db.purchase.aggregate({ where: { createdAt, paidMethod: "cash" }, _sum: { paidCents: true } }),
     db.supplierPayment.aggregate({ where: { createdAt, method: "cash" }, _sum: { amountCents: true } }),
     db.creditPayment.findMany({ where: { createdAt }, select: { amountCents: true, method: true } }),
+    db.cashWithdrawal.aggregate({ where: { createdAt }, _sum: { amountCents: true }, _count: true }),
   ]);
 
   const figures: ShiftFigures = {
@@ -53,6 +56,7 @@ export async function getShiftFigures(start: Date, end: Date): Promise<ShiftFigu
     refunds: { count: 0, cash: { count: 0, cents: 0 }, card: { count: 0, cents: 0 } },
     cashOutCents:
       (expenses._sum.amountCents ?? 0) + (purchases._sum.paidCents ?? 0) + (payments._sum.amountCents ?? 0),
+    withdrawals: { count: withdrawals._count, cents: withdrawals._sum.amountCents ?? 0 },
     cashNetCents: 0,
   };
   for (const sale of sales) {
@@ -85,7 +89,8 @@ export async function getShiftFigures(start: Date, end: Date): Promise<ShiftFigu
     figures.sales.cash.cents +
     figures.creditPayments.cash.cents -
     figures.refunds.cash.cents -
-    figures.cashOutCents;
+    figures.cashOutCents -
+    figures.withdrawals.cents;
   return figures;
 }
 
@@ -177,6 +182,30 @@ export async function getSalesOutsideShifts(date: string): Promise<Totals> {
     (sale) => !shifts.some((s) => sale.createdAt >= s.openedAt && sale.createdAt < (s.closedAt ?? now))
   );
   return { count: outside.length, cents: outside.reduce((sum, s) => sum + s.subtotalCents - s.discountCents, 0) };
+}
+
+export type WithdrawalRow = {
+  id: string;
+  amountCents: number;
+  note: string | null;
+  recordedBy: string | null;
+  createdAt: Date;
+};
+
+/** Cash the owner took out on a shop day, in order. */
+export async function getWithdrawalsForDate(date: string): Promise<WithdrawalRow[]> {
+  const rows = await db.cashWithdrawal.findMany({
+    where: { businessDate: date },
+    orderBy: { createdAt: "asc" },
+    include: { recordedBy: { select: { name: true, email: true } } },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    amountCents: row.amountCents,
+    note: row.note,
+    recordedBy: row.recordedBy ? (row.recordedBy.name ?? row.recordedBy.email) : null,
+    createdAt: row.createdAt,
+  }));
 }
 
 /** What the next shift probably starts with: the last count. */

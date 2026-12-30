@@ -1312,7 +1312,12 @@
     "returnsOffDebts": "Returns taken off debts",
     "creditPaidCash": "Credit payments in cash",
     "creditPaidCard": "Credit payments by card",
-    "shiftCredit": "credit"
+    "shiftCredit": "credit",
+    "withdrawals": "Owner withdrawals",
+    "shiftWithdrawn": "withdrawn",
+    "withdrawalsHeading": "Cash taken out",
+    "withdrawalsHint": "Cash the owner took from the drawer. It comes off the shift’s cash and isn’t an expense.",
+    "withdrawalBy": "recorded by {name}"
   },
   "AdminScan": {
     "heading": "Camera scan",
@@ -1618,7 +1623,9 @@
     "byMonth": "By month",
     "nothingInPeriod": "Nothing recorded in this period.",
     "day": "Day",
-    "month": "Month"
+    "month": "Month",
+    "ownerWithdrawals": "Owner withdrawals from the drawer",
+    "ownerWithdrawalsHint": "For reference: not counted in profit"
   },
   "ConfirmDialog": {
     "cancel": "Cancel"
@@ -1649,7 +1656,22 @@
     "errorAlreadyOpen": "Another shift is already open. It has to be ended first.",
     "errorNotYours": "Only the person on this shift or the owner can end it.",
     "errorAlreadyClosed": "This shift has already ended.",
-    "errorInvalid": "Something isn't right. Please try again."
+    "errorInvalid": "Something isn't right. Please try again.",
+    "withdraw": "Withdraw",
+    "withdrawTitle": "Take cash out",
+    "withdrawHint": "Cash the owner takes from the drawer. It comes off shift {number}’s cash and isn’t an expense.",
+    "withdrawIntoShiftHint": "For cash taken during shift {number} that wasn’t recorded then. The shift’s expected cash is worked out again; the count stays.",
+    "withdrawAmount": "Amount taken (₪)",
+    "withdrawNote": "Note (optional), e.g. taken by the owner",
+    "withdrawSave": "Record withdrawal",
+    "errorNoShift": "No shift is open. Start a shift first, or ask the owner to add it to the last shift from the day report.",
+    "errorNotAllowed": "Only the owner can do this.",
+    "recount": "Count again",
+    "recountTitle": "Count shift {number} again",
+    "recountHint": "Expected cash is worked out again from what was recorded in the shift, and the new count is saved.",
+    "addWithdrawal": "Add withdrawal",
+    "deleteWithdrawalConfirm": "Delete this withdrawal?",
+    "delete": "Delete"
   },
   "AdminHelp": {
     "heading": "Help",

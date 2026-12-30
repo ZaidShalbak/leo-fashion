@@ -35,7 +35,9 @@ export type DayReport = {
   netCents: number;
   /** Cash paid out of the drawer that day: expenses and supplier payments. */
   cashOut: { expensesCents: number; suppliersCents: number; totalCents: number };
-  /** Cash taken − cash refunded − cash paid out: what the drawer should have gained. */
+  /** Cash the owner took out of the drawer that day (not an expense). */
+  withdrawalsCents: number;
+  /** Cash taken − cash refunded − cash paid out − withdrawals: what the drawer should have gained. */
   cashNetCents: number;
   byStaff: {
     userId: string | null;
@@ -63,7 +65,8 @@ export async function getDayReport(date: string): Promise<DayReport> {
   const { start, end } = businessDayRange(date);
   const createdAt = { gte: start, lt: end };
 
-  const [sales, returns, online, cashExpenses, cashPurchases, cashPayments, creditPayments] = await Promise.all([
+  const [sales, returns, online, cashExpenses, cashPurchases, cashPayments, creditPayments, withdrawals] =
+    await Promise.all([
     db.order.findMany({
       where: { channel: "in_store", createdAt },
       select: {
@@ -93,7 +96,9 @@ export async function getDayReport(date: string): Promise<DayReport> {
     db.purchase.aggregate({ where: { purchaseDate: date, paidMethod: "cash" }, _sum: { paidCents: true } }),
     db.supplierPayment.aggregate({ where: { paidDate: date, method: "cash" }, _sum: { amountCents: true } }),
     db.creditPayment.findMany({ where: { createdAt }, select: { amountCents: true, method: true } }),
+    db.cashWithdrawal.aggregate({ where: { businessDate: date }, _sum: { amountCents: true } }),
   ]);
+  const withdrawalsCents = withdrawals._sum.amountCents ?? 0;
   const cashOut = {
     expensesCents: cashExpenses._sum.amountCents ?? 0,
     suppliersCents: (cashPurchases._sum.paidCents ?? 0) + (cashPayments._sum.amountCents ?? 0),
@@ -184,7 +189,9 @@ export async function getDayReport(date: string): Promise<DayReport> {
     returns: refunds,
     netCents: inStore.totalCents - refunds.refundCents,
     cashOut,
-    cashNetCents: inStore.cash.cents + received.cash.cents - refunds.cash.cents - cashOut.totalCents,
+    withdrawalsCents,
+    cashNetCents:
+      inStore.cash.cents + received.cash.cents - refunds.cash.cents - cashOut.totalCents - withdrawalsCents,
     byStaff: [...staff.values()].sort((a, b) => b.salesCents - a.salesCents),
     online: {
       count: online.length,

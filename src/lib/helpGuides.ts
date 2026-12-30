@@ -71,8 +71,36 @@ const GUIDES: HelpGuideSource[] = [
       en: "Only one shift is open at a time: the next person starts theirs after the first one ends. Sales still work with no shift open, but the day report flags them.",
     },
     fix: {
-      ar: "نسيت إنهاء الشيفت، أو أخطأت في العدّ؟ المالك يستطيع إنهاء أي شيفت وإعادة العدّ من «تقرير اليوم».",
-      en: "Forgot to end a shift, or counted wrong? The owner can end any shift and re-count it from the “Day report”.",
+      ar: "نسيت إنهاء الشيفت، أو أخطأت في العدّ؟ المالك يستطيع إنهاء أي شيفت، ويضغط «إعادة العد» تحت الشيفت في «تقرير اليوم».",
+      en: "Forgot to end a shift, or counted wrong? The owner can end any shift, and press “Count again” under it in the “Day report”.",
+    },
+  },
+  {
+    id: "withdraw",
+    group: "selling",
+    href: "/pos",
+    title: { ar: "سحب نقود من الصندوق", en: "Take cash out of the drawer" },
+    steps: [
+      {
+        ar: "والشيفت مفتوح، اضغط «سحب» على الشريط الأخضر في أعلى الشاشة.",
+        en: "With the shift open, press “Withdraw” on the green strip at the top of the screen.",
+      },
+      {
+        ar: "اكتب المبلغ، وفي الملاحظة من أخذه (مثلًا: أخذها مكرم)، ثم اضغط «تسجيل السحب».",
+        en: "Type the amount, and in the note who took it (e.g. taken by the owner), then press “Record withdrawal”.",
+      },
+      {
+        ar: "يُخصم المبلغ من النقود المفروضة في الشيفت، فيطابق العدّ في النهاية. لا يُحسب مصروفًا ولا يغيّر الربح.",
+        en: "The amount comes off the cash the shift expects, so the count matches at the end. It isn't an expense and doesn't change profit.",
+      },
+    ],
+    tip: {
+      ar: "نقود صُرفت على المحل (غداء، مواصلات، أكياس) ← «المصاريف». نقود أخذها المالك ← «سحب». سجّل الاثنين قبل إنهاء الشيفت.",
+      en: "Cash spent on the shop (lunch, transport, bags) → “Expenses”. Cash the owner takes → “Withdraw”. Record both before ending the shift.",
+    },
+    fix: {
+      ar: "انتهى الشيفت ولم يُسجَّل السحب؟ المالك يفتح «تقرير اليوم» ويضغط «إضافة سحب» تحت ذلك الشيفت. سُجّل بالخطأ؟ المالك يحذفه من قائمة «سحب من الصندوق» في نفس الصفحة.",
+      en: "The shift ended and the withdrawal wasn't recorded? The owner opens the “Day report” and presses “Add withdrawal” under that shift. Recorded by mistake? The owner deletes it from “Cash taken out” on the same page.",
     },
   },
   {
@@ -699,10 +727,10 @@ export const HELP_GUIDE_IDS = GUIDES.map((g) => g.id);
  */
 const GUIDES_BY_PATH: [string, string[]][] = [
   ["/pos/returns", ["return"]],
-  ["/pos", ["sale", "credit", "shift", "reprint"]],
+  ["/pos", ["sale", "credit", "shift", "withdraw", "reprint"]],
   ["/admin/debts", ["credit"]],
   ["/admin/orders", ["onlineOrders", "pickup", "reprint"]],
-  ["/admin/day-report", ["dayReport", "shift"]],
+  ["/admin/day-report", ["dayReport", "shift", "withdraw"]],
   ["/admin/inventory", ["arrived", "personal", "count"]],
   ["/admin/barcodes", ["link"]],
   ["/admin/scan", ["split", "link", "count", "checkStock"]],

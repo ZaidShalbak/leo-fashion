@@ -90,3 +90,13 @@ export async function getTotalOwedToSuppliers(): Promise<number> {
     (purchases._sum.totalCents ?? 0) - (purchases._sum.paidCents ?? 0) - (payments._sum.amountCents ?? 0)
   );
 }
+
+/** Cash the owner took out of the drawer in a period: shown apart, not a cost. */
+export async function getWithdrawalsTotal(period: ReportPeriod, date: string): Promise<number> {
+  const { from, to } = periodRange(period, date);
+  const sum = await db.cashWithdrawal.aggregate({
+    where: { businessDate: { gte: from, lte: to } },
+    _sum: { amountCents: true },
+  });
+  return sum._sum.amountCents ?? 0;
+}

@@ -114,6 +114,7 @@ model User {
   supplierPayments SupplierPayment[]
   creditPayments   CreditPayment[]
   expenses         Expense[]
+  cashWithdrawals  CashWithdrawal[]
   wishlistItems    WishlistItem[]
 
   @@index([role])
@@ -992,6 +993,23 @@ model Expense {
 // Money received towards a credit sale (Order.paymentMethod = credit): the
 // part paid at the counter and every later payment. What's still owed is
 // the order's total − these − returns' debtReducedCents.
+// Cash the owner takes out of the drawer (سحب). Not an expense: it leaves
+// profit alone, but comes off the drawer of the shift it was recorded in
+// (by createdAt, like expenses).
+model CashWithdrawal {
+  id               String   @id @default(cuid())
+  amountCents      Int
+  // The shop day (Asia/Hebron) of the shift it came out of.
+  businessDate     String
+  note             String?
+  recordedByUserId String?
+  recordedBy       User?    @relation(fields: [recordedByUserId], references: [id], onDelete: SetNull)
+  createdAt        DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([businessDate])
+}
+
 model CreditPayment {
   id               String        @id @default(cuid())
   orderId          String

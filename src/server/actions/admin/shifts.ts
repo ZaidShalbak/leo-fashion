@@ -7,10 +7,25 @@ import { requireStaff } from "@/server/auth";
 import { logAudit } from "@/server/audit";
 import { findShift, getShiftFigures } from "@/server/shifts";
 import { businessDateOf } from "@/lib/businessDay";
-import { endShiftSchema, startShiftSchema, type EndShiftInput, type StartShiftInput } from "@/lib/validators/shift";
+import {
+  deleteWithdrawalSchema,
+  endShiftSchema,
+  recordWithdrawalSchema,
+  startShiftSchema,
+  type EndShiftInput,
+  type RecordWithdrawalInput,
+  type StartShiftInput,
+} from "@/lib/validators/shift";
 
 // Error codes, translated in the shift panel (messages/*.json → AdminShift).
-export type ShiftErrorCode = "invalid" | "alreadyOpen" | "notFound" | "notYours" | "alreadyClosed";
+export type ShiftErrorCode =
+  | "invalid"
+  | "alreadyOpen"
+  | "notFound"
+  | "notYours"
+  | "alreadyClosed"
+  | "noShift"
+  | "notAllowed";
 
 export type StartShiftResult = { success: true; shiftId: string } | { success: false; code: ShiftErrorCode };
 export type EndShiftResult =
@@ -24,6 +39,7 @@ function revalidate() {
   revalidatePath("/admin");
   revalidatePath("/admin/day-report");
   revalidatePath("/pos");
+  revalidatePath("/admin/reports");
 }
 
 /**
@@ -114,4 +130,94 @@ export async function endShift(input: EndShiftInput): Promise<EndShiftResult> {
   });
   revalidate();
   return { success: true, expectedCashCents, countedCashCents, differenceCents };
+}
+
+export type WithdrawalResult = { success: true; withdrawalId: string } | { success: false; code: ShiftErrorCode };
+
+/**
+ * After an owner changes what went in or out of an ended shift, its
+ * expected cash is worked out again over the same window; the count stays.
+ */
+async function refreshEndedShift(shiftId: string) {
+  const shift = await db.tillShift.findUnique({ where: { id: shiftId } });
+  if (!shift?.closedAt) return;
+  const figures = await getShiftFigures(shift.openedAt, shift.closedAt);
+  await db.tillShift.update({
+    where: { id: shift.id },
+    data: { expectedCashCents: shift.openingCashCents + figures.cashNetCents },
+  });
+}
+
+/**
+ * Records cash the owner takes out of the drawer (سحب). It goes into the
+ * open shift, so that shift expects less cash; it isn't an expense, so
+ * profit doesn't change. With no shift open it's refused, so it can't fall
+ * between shifts; an admin can put it into an ended shift instead (dated
+ * just before that shift ended), which updates that shift's expected cash.
+ */
+export async function recordWithdrawal(input: RecordWithdrawalInput): Promise<WithdrawalResult> {
+  const user = await requireStaff();
+  const parsed = recordWithdrawalSchema.safeParse(input);
+  if (!parsed.success) return { success: false, code: "invalid" };
+  const { amountCents, note, shiftId } = parsed.data;
+
+  let createdAt = new Date();
+  let businessDate = businessDateOf(createdAt);
+  let endedShiftId: string | null = null;
+  if (shiftId) {
+    const shift = await findShift(shiftId);
+    if (!shift) return { success: false, code: "notFound" };
+    if (shift.closedAt) {
+      if (user.role !== "admin") return { success: false, code: "notAllowed" };
+      // Just inside the shift's window [openedAt, closedAt).
+      createdAt = new Date(Math.max(shift.openedAt.getTime(), shift.closedAt.getTime() - 1));
+      businessDate = shift.businessDate;
+      endedShiftId = shift.id;
+    }
+  } else {
+    const open = await db.tillShift.findFirst({ where: { closedAt: null }, select: { id: true } });
+    if (!open) return { success: false, code: "noShift" };
+  }
+
+  const withdrawal = await db.cashWithdrawal.create({
+    data: { amountCents, note: note ?? null, businessDate, createdAt, recordedByUserId: user.id },
+  });
+  if (endedShiftId) await refreshEndedShift(endedShiftId);
+
+  await logAudit({
+    actorUserId: user.id,
+    action: "cash.withdraw",
+    targetType: "CashWithdrawal",
+    targetId: withdrawal.id,
+    metadata: { amountCents, businessDate, note: note ?? null, intoEndedShift: endedShiftId },
+  });
+  revalidate();
+  return { success: true, withdrawalId: withdrawal.id };
+}
+
+/** Deletes a withdrawal recorded by mistake (admin only). */
+export async function deleteWithdrawal(input: { withdrawalId: string }): Promise<WithdrawalResult> {
+  const user = await requireStaff();
+  if (user.role !== "admin") return { success: false, code: "notAllowed" };
+  const parsed = deleteWithdrawalSchema.safeParse(input);
+  if (!parsed.success) return { success: false, code: "invalid" };
+
+  const withdrawal = await db.cashWithdrawal.findUnique({ where: { id: parsed.data.withdrawalId } });
+  if (!withdrawal) return { success: false, code: "notFound" };
+  await db.cashWithdrawal.delete({ where: { id: withdrawal.id } });
+  const shift = await db.tillShift.findFirst({
+    where: { openedAt: { lte: withdrawal.createdAt }, closedAt: { gt: withdrawal.createdAt } },
+    select: { id: true },
+  });
+  if (shift) await refreshEndedShift(shift.id);
+
+  await logAudit({
+    actorUserId: user.id,
+    action: "cash.withdraw.delete",
+    targetType: "CashWithdrawal",
+    targetId: withdrawal.id,
+    metadata: { amountCents: withdrawal.amountCents, businessDate: withdrawal.businessDate },
+  });
+  revalidate();
+  return { success: true, withdrawalId: withdrawal.id };
 }

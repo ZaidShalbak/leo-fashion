@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
-import { getFinanceReport, getTotalOwedToSuppliers } from "@/server/finance";
+import { getFinanceReport, getTotalOwedToSuppliers, getWithdrawalsTotal } from "@/server/finance";
 import { businessDateOf, isBusinessDate } from "@/lib/businessDay";
 import { REPORT_PERIODS, shiftPeriod, type ReportPeriod } from "@/lib/finance";
 import { Link } from "@/i18n/navigation";
@@ -42,7 +42,11 @@ export default async function ReportsPage({ params, searchParams }: PageProps<"/
         ? `${rawDate}-01-01`
         : today;
 
-  const [report, owedCents] = await Promise.all([getFinanceReport(period, date), getTotalOwedToSuppliers()]);
+  const [report, owedCents, withdrawnCents] = await Promise.all([
+    getFinanceReport(period, date),
+    getTotalOwedToSuppliers(),
+    getWithdrawalsTotal(period, date),
+  ]);
 
   const intlLocale = locale === "ar" ? "ar-PS-u-nu-latn" : "en-GB";
   const fmt = (opts: Intl.DateTimeFormatOptions, d: string) =>
@@ -76,6 +80,9 @@ export default async function ReportsPage({ params, searchParams }: PageProps<"/
     })),
     { label: t("expensesTotal"), cents: report.expensesCents, negative: true },
     { label: t("netProfit"), cents: report.netProfitCents, strong: true },
+    ...(withdrawnCents > 0
+      ? [{ label: t("ownerWithdrawals"), cents: withdrawnCents, hint: t("ownerWithdrawalsHint") }]
+      : []),
   ];
   const visibleRows = report.rows.filter((r) => r.revenueCents || r.costCents || r.expensesCents);
 

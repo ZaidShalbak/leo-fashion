@@ -7,7 +7,8 @@ import { businessDateOf, isBusinessDate, SHOP_TIME_ZONE } from "@/lib/businessDa
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { ReceiptActions } from "@/components/pos/ReceiptActions";
 import { ShiftControls } from "@/components/admin/ShiftControls";
-import { getSalesOutsideShifts, getShiftsForDate } from "@/server/shifts";
+import { getSalesOutsideShifts, getShiftsForDate, getWithdrawalsForDate } from "@/server/shifts";
+import { DeleteWithdrawalButton, ShiftRowActions } from "@/components/admin/ShiftRowActions";
 import { getShiftControlsProps } from "@/server/shiftInfo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,10 +63,11 @@ export default async function DayReportPage({
   const date =
     isAdmin && typeof dateParam === "string" && isBusinessDate(dateParam) ? dateParam : today;
 
-  const [report, shifts, outside, shiftControls] = await Promise.all([
+  const [report, shifts, outside, withdrawals, shiftControls] = await Promise.all([
     getDayReport(date),
     getShiftsForDate(date),
     getSalesOutsideShifts(date),
+    getWithdrawalsForDate(date),
     date === today ? getShiftControlsProps(user, locale) : null,
   ]);
 
@@ -118,6 +120,9 @@ export default async function DayReportPage({
       : []),
     ...(report.cashOut.suppliersCents > 0
       ? [{ label: t("cashOutSuppliers"), cents: report.cashOut.suppliersCents, negative: true }]
+      : []),
+    ...(report.withdrawalsCents > 0
+      ? [{ label: t("withdrawals"), cents: report.withdrawalsCents, negative: true }]
       : []),
   ];
 
@@ -214,7 +219,8 @@ export default async function DayReportPage({
               {shifts.map((shift) => {
                 const difference =
                   shift.countedCashCents === null ? null : shift.countedCashCents - shift.expectedCashCents;
-                const cashOut = shift.figures.refunds.cash.cents + shift.figures.cashOutCents;
+                const cashOut =
+                  shift.figures.refunds.cash.cents + shift.figures.cashOutCents + shift.figures.withdrawals.cents;
                 return (
                   <TableRow key={shift.id}>
                     <TableCell>
@@ -225,6 +231,12 @@ export default async function DayReportPage({
                         {t("shiftSales", { count: shift.figures.sales.count })} ·{" "}
                         {t("shiftCard")}{" "}
                         <Money cents={shift.figures.sales.card.cents + shift.figures.creditPayments.card.cents} />
+                        {shift.figures.withdrawals.cents > 0 && (
+                          <>
+                            {" "}
+                            · {t("shiftWithdrawn")} <Money cents={shift.figures.withdrawals.cents} />
+                          </>
+                        )}
                         {shift.figures.sales.credit.count > 0 && (
                           <>
                             {" "}
@@ -233,6 +245,13 @@ export default async function DayReportPage({
                         )}
                       </p>
                       {shift.note && <p className="text-muted-foreground text-xs">“{shift.note}”</p>}
+                      {isAdmin && shift.closedAt && (
+                        <ShiftRowActions
+                          shiftId={shift.id}
+                          number={shift.number}
+                          countedCashCents={shift.countedCashCents}
+                        />
+                      )}
                     </TableCell>
                     <TableCell className="text-sm whitespace-nowrap">
                       <span dir="ltr">
@@ -276,6 +295,31 @@ export default async function DayReportPage({
               })}
             </TableBody>
           </Table>
+        )}
+        {withdrawals.length > 0 && (
+          <div className="bg-card rounded-lg border p-3 print:border-black">
+            <h3 className="font-semibold">{t("withdrawalsHeading")}</h3>
+            <p className="text-muted-foreground text-xs">{t("withdrawalsHint")}</p>
+            <ul className="mt-2 divide-y text-sm">
+              {withdrawals.map((w) => (
+                <li key={w.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <span dir="ltr" className="text-muted-foreground tabular-nums">
+                    {timeLabel(w.createdAt)}
+                  </span>
+                  <Money cents={w.amountCents} />
+                  <span>{w.note ?? ""}</span>
+                  <span className="text-muted-foreground text-xs">
+                    {t("withdrawalBy", { name: w.recordedBy ?? t("unknownStaff") })}
+                  </span>
+                  {isAdmin && (
+                    <span className="ms-auto">
+                      <DeleteWithdrawalButton withdrawalId={w.id} />
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {outside.count > 0 && (
           <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
