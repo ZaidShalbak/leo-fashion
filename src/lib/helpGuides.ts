@@ -152,6 +152,42 @@ const GUIDES: HelpGuideSource[] = [
     },
   },
   {
+    id: "credit",
+    group: "selling",
+    href: "/admin/debts",
+    title: { ar: "البيع بالدين وتسجيل الدفعات", en: "Selling on credit and recording payments" },
+    steps: [
+      {
+        ar: "في شاشة البيع أضف القطع كالعادة، ثم اختر «دين» بدل «نقداً» أو «بطاقة».",
+        en: "On the sale screen, add the items as usual, then choose “On credit” instead of cash or card.",
+      },
+      {
+        ar: "اكتب اسم الزبون ورقم هاتفه (مطلوبان). إذا دفع جزءًا الآن اكتبه في «دفع الآن» واختر نقداً أو بطاقة.",
+        en: "Enter the customer's name and phone (both required). If they pay part now, type it in “Paid now” and choose cash or card.",
+      },
+      {
+        ar: "تأكد من «الباقي عليه» ثم اضغط «إتمام البيع». الإيصال يطبع المدفوع والباقي.",
+        en: "Check “Still owed”, then press “Complete sale”. The receipt prints what was paid and what's owed.",
+      },
+      {
+        ar: "عندما يرجع الزبون ليدفع: افتح «الديون»، ابحث باسمه أو هاتفه أو رقم الإيصال.",
+        en: "When the customer comes back to pay: open “Debts” and search by name, phone or receipt number.",
+      },
+      {
+        ar: "اكتب المبلغ الذي دفعه (أو اضغط «كل الباقي»)، اختر نقداً أو بطاقة، ثم «تسجيل الدفعة».",
+        en: "Type what they paid (or press “All of it”), choose cash or card, then “Record payment”.",
+      },
+    ],
+    tip: {
+      ar: "النقود تُحسب في الشيفت عند استلامها فقط: الجزء المدفوع عند البيع، وكل دفعة لاحقة في شيفت من استلمها. إذا أرجع الزبون قطعة من بيع بالدين، تُخصم قيمتها من الدين أولًا.",
+      en: "Cash counts in a shift only when it's received: the part paid at the sale, and each later payment in the shift of whoever took it. If the customer returns an item from a credit sale, its value comes off the debt first.",
+    },
+    fix: {
+      ar: "زر «إتمام البيع» لا يعمل؟ الاسم أو رقم الهاتف ناقص، أو المبلغ المدفوع يغطي كل المجموع (اختر «نقداً» عندها).",
+      en: "“Complete sale” won't press? The name or phone is missing, or the amount paid covers the whole total (choose cash then).",
+    },
+  },
+  {
     id: "reprint",
     group: "selling",
     href: "/admin/orders?channel=in_store",
@@ -663,7 +699,8 @@ export const HELP_GUIDE_IDS = GUIDES.map((g) => g.id);
  */
 const GUIDES_BY_PATH: [string, string[]][] = [
   ["/pos/returns", ["return"]],
-  ["/pos", ["sale", "shift", "reprint"]],
+  ["/pos", ["sale", "credit", "shift", "reprint"]],
+  ["/admin/debts", ["credit"]],
   ["/admin/orders", ["onlineOrders", "pickup", "reprint"]],
   ["/admin/day-report", ["dayReport", "shift"]],
   ["/admin/inventory", ["arrived", "personal", "count"]],

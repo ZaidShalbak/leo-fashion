@@ -10,6 +10,7 @@ import { getStoreSettings } from "@/server/settings";
 import { ReceiptActions } from "@/components/pos/ReceiptActions";
 import { ReceiptBarcode } from "@/components/pos/ReceiptBarcode";
 import { receiptLabel } from "@/server/receiptLabel";
+import { getCreditStatus } from "@/server/credit";
 
 function Money({ cents }: { cents: number }) {
   return (
@@ -41,6 +42,7 @@ export default async function ReceiptPage({
   if (!order || order.channel !== "in_store") notFound();
 
   const totalCents = order.subtotalCents - order.discountCents;
+  const credit = await getCreditStatus(order.id);
   const changeCents =
     order.cashReceivedCents === null ? null : calculateChangeCents(totalCents, order.cashReceivedCents);
   const dateFormat = new Intl.DateTimeFormat(locale === "ar" ? "ar-PS-u-nu-latn" : "en-GB", {
@@ -116,8 +118,30 @@ export default async function ReceiptPage({
           </div>
           <div className="flex justify-between">
             <dt>{t("paymentMethod")}</dt>
-            <dd>{order.paymentMethod === "card" ? t("card") : t("cash")}</dd>
+            <dd>
+              {order.paymentMethod === "credit"
+                ? t("credit")
+                : order.paymentMethod === "card"
+                  ? t("card")
+                  : t("cash")}
+            </dd>
           </div>
+          {credit && (
+            <>
+              <div className="flex justify-between">
+                <dt>{t("creditPaid")}</dt>
+                <dd>
+                  <Money cents={credit.paidCents} />
+                </dd>
+              </div>
+              <div className="flex justify-between font-bold">
+                <dt>{t("creditOwed")}</dt>
+                <dd>
+                  <Money cents={credit.balanceCents} />
+                </dd>
+              </div>
+            </>
+          )}
           {order.cashReceivedCents !== null && (
             <div className="flex justify-between">
               <dt>{t("cashReceived")}</dt>
@@ -152,12 +176,22 @@ export default async function ReceiptPage({
                 </div>
               );
             })}
-            <div className="flex justify-between">
-              <span>{ret.refundMethod === "card" ? t("refundCard") : t("refundCash")}</span>
-              <span className="font-bold whitespace-nowrap">
-                −<Money cents={ret.refundCents} />
-              </span>
-            </div>
+            {ret.debtReducedCents > 0 && (
+              <div className="flex justify-between">
+                <span>{t("returnOffDebt")}</span>
+                <span className="font-bold whitespace-nowrap">
+                  −<Money cents={ret.debtReducedCents} />
+                </span>
+              </div>
+            )}
+            {ret.refundCents - ret.debtReducedCents > 0 && (
+              <div className="flex justify-between">
+                <span>{ret.refundMethod === "card" ? t("refundCard") : t("refundCash")}</span>
+                <span className="font-bold whitespace-nowrap">
+                  −<Money cents={ret.refundCents - ret.debtReducedCents} />
+                </span>
+              </div>
+            )}
           </section>
         ))}
 

@@ -19,7 +19,9 @@ export type InStoreSaleErrorCode =
   | "notFound"
   | "outOfStock"
   | "cashTooLow"
-  | "discountTooHigh";
+  | "discountTooHigh"
+  | "creditNeedsCustomer"
+  | "creditPaidTooMuch";
 
 export type InStoreSaleResult =
   | {
@@ -28,6 +30,8 @@ export type InStoreSaleResult =
       receiptNumber: number;
       totalCents: number;
       changeCents: number | null;
+      /** On a credit sale, what the customer still owes. */
+      creditOwedCents: number | null;
     }
   | {
       success: false;
@@ -63,7 +67,10 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
   const seller = await requireStaff();
 
   const parsed = inStoreSaleSchema.safeParse(input);
-  if (!parsed.success) return { success: false, code: "invalid" };
+  if (!parsed.success) {
+    const missingCustomer = parsed.error.issues.some((issue) => issue.path[0] === "customerPhone");
+    return { success: false, code: missingCustomer ? "creditNeedsCustomer" : "invalid" };
+  }
   const data = parsed.data;
 
   // Staff can only discount up to the admin-set limit; admins aren't limited.
@@ -159,6 +166,14 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
       const discountPercentSnapshot =
         data.discountAmountCents === undefined && data.discountPercent > 0 ? data.discountPercent : null;
 
+      const isCredit = data.paymentMethod === "credit";
+      // Paid at the counter on a credit sale. Paying it all isn't a credit
+      // sale: staff should choose cash or card instead.
+      const creditPaidCents = isCredit ? (data.creditPaidCents ?? 0) : 0;
+      if (isCredit && creditPaidCents >= totalCents) {
+        throw new InStoreSaleError("creditPaidTooMuch");
+      }
+
       const cashReceivedCents =
         data.paymentMethod === "cash" ? (data.cashReceivedCents ?? null) : null;
       const changeCents =
@@ -194,6 +209,17 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
           viewedByAdminAt: now,
           soldByUserId: seller.id,
           items: { createMany: { data: items } },
+          ...(creditPaidCents > 0
+            ? {
+                creditPayments: {
+                  create: {
+                    amountCents: creditPaidCents,
+                    method: data.creditPaidMethod ?? "cash",
+                    receivedByUserId: seller.id,
+                  },
+                },
+              }
+            : {}),
         },
       });
 
@@ -210,16 +236,26 @@ export async function createInStoreSale(input: InStoreSaleInput): Promise<InStor
             discountPercent: discountPercentSnapshot,
             discountAmountCents: data.discountAmountCents ?? null,
             discountCents,
+            ...(isCredit
+              ? { creditPaidCents, creditPaidMethod: creditPaidCents > 0 ? (data.creditPaidMethod ?? "cash") : null }
+              : {}),
           },
         },
         tx
       );
 
-      return { orderId: order.id, receiptNumber: Number(next), totalCents, changeCents };
+      return {
+        orderId: order.id,
+        receiptNumber: Number(next),
+        totalCents,
+        changeCents,
+        creditOwedCents: isCredit ? totalCents - creditPaidCents : null,
+      };
     });
 
     revalidatePath("/admin/orders");
     revalidatePath("/admin/inventory");
+    revalidatePath("/admin/debts");
     return { success: true, ...result };
   } catch (error) {
     if (error instanceof InStoreSaleError) {

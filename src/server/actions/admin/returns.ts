@@ -9,6 +9,7 @@ import { getReturnWindowDays } from "@/server/settings";
 import { logAudit } from "@/server/audit";
 import { receiptLabel } from "@/server/receiptLabel";
 import { normalizeBarcode } from "@/lib/barcode";
+import { creditBalanceCents, splitReturnValue } from "@/lib/credit";
 import {
   isWithinReturnWindow,
   lineNetCents,
@@ -35,6 +36,8 @@ export type ReturnableSale = {
   channel: OrderChannel;
   createdAt: string;
   paymentMethod: PaymentMethod | null;
+  /** On a credit sale, what the customer still owes; null otherwise. */
+  creditBalanceCents: number | null;
   discountPercent: number | null;
   customerName: string | null;
   /** Null when this user has no limit (admins). */
@@ -70,7 +73,11 @@ export async function findSaleForReturn(code: string): Promise<FindSaleResult> {
   const lookup = parseReceiptCode(normalizeBarcode(parsed.data.code).replace(/^#/, ""));
   if (!lookup) return { success: false, code: "invalid" };
 
-  const include = { items: { orderBy: { id: "asc" as const } } };
+  const include = {
+    items: { orderBy: { id: "asc" as const } },
+    creditPayments: { select: { amountCents: true } },
+    returns: { select: { debtReducedCents: true } },
+  };
   const order =
     lookup.kind === "receipt"
       ? await db.order.findUnique({ where: { receiptNumber: lookup.number }, include })
@@ -92,6 +99,14 @@ export async function findSaleForReturn(code: string): Promise<FindSaleResult> {
       channel: order.channel,
       createdAt: order.createdAt.toISOString(),
       paymentMethod: order.paymentMethod,
+      creditBalanceCents:
+        order.paymentMethod === "credit"
+          ? creditBalanceCents(
+              order.subtotalCents - order.discountCents,
+              order.creditPayments.map((p) => p.amountCents),
+              order.returns.map((r) => r.debtReducedCents)
+            )
+          : null,
       discountPercent: order.discountPercentSnapshot,
       customerName: order.shippingName || null,
       windowDays,
@@ -112,7 +127,16 @@ export async function findSaleForReturn(code: string): Promise<FindSaleResult> {
 }
 
 export type CreateReturnResult =
-  | { success: true; returnId: string; refundCents: number }
+  | {
+      success: true;
+      returnId: string;
+      /** Value of what came back. */
+      refundCents: number;
+      /** Of that, what came off the customer's debt (credit sales). */
+      debtReducedCents: number;
+      /** Of that, what was handed back in cash or card. */
+      paidOutCents: number;
+    }
   | { success: false; code: ReturnErrorCode };
 
 class ReturnError extends Error {
@@ -137,9 +161,16 @@ export async function createReturn(input: CreateReturnInput): Promise<CreateRetu
 
   try {
     const result = await db.$transaction(async (tx) => {
+      // Locked so a credit payment recorded at the same moment can't count
+      // against the same balance (see recordCreditPayment).
+      await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${data.orderId} FOR UPDATE`;
       const order = await tx.order.findUnique({
         where: { id: data.orderId },
-        include: { items: true },
+        include: {
+          items: true,
+          creditPayments: { select: { amountCents: true } },
+          returns: { select: { debtReducedCents: true } },
+        },
       });
       if (!order) throw new ReturnError("notFound");
       if (order.status !== "delivered") throw new ReturnError("notDelivered");
@@ -180,12 +211,22 @@ export async function createReturn(input: CreateReturnInput): Promise<CreateRetu
       }
 
       const refundCents = items.reduce((sum, item) => sum + item.refundCents, 0);
+      const owedCents =
+        order.paymentMethod === "credit"
+          ? creditBalanceCents(
+              order.subtotalCents - order.discountCents,
+              order.creditPayments.map((p) => p.amountCents),
+              order.returns.map((r) => r.debtReducedCents)
+            )
+          : 0;
+      const { debtReducedCents, paidOutCents } = splitReturnValue(refundCents, owedCents);
       const created = await tx.return.create({
         data: {
           orderId: order.id,
           processedByUserId: user.id,
           refundMethod: data.refundMethod,
           refundCents,
+          debtReducedCents,
           note: data.note ?? null,
           items: { createMany: { data: items } },
         },
@@ -200,6 +241,8 @@ export async function createReturn(input: CreateReturnInput): Promise<CreateRetu
           metadata: {
             returnId: created.id,
             refundCents,
+            debtReducedCents,
+            paidOutCents,
             refundMethod: data.refundMethod,
             units: items.reduce((sum, item) => sum + item.quantity, 0),
             restockedUnits: items.filter((i) => i.restocked).reduce((sum, i) => sum + i.quantity, 0),
@@ -208,12 +251,13 @@ export async function createReturn(input: CreateReturnInput): Promise<CreateRetu
         tx
       );
 
-      return { returnId: created.id, refundCents };
+      return { returnId: created.id, refundCents, debtReducedCents, paidOutCents };
     });
 
     revalidatePath("/admin/orders");
     revalidatePath("/admin/inventory");
     revalidatePath("/admin/day-report");
+    revalidatePath("/admin/debts");
     return { success: true, ...result };
   } catch (error) {
     if (error instanceof ReturnError) return { success: false, code: error.code };

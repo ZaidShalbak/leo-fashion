@@ -86,9 +86,33 @@ export default async function DayReportPage({
   const rows: { label: string; cents: number; count?: number; negative?: boolean; strong?: boolean }[] = [
     { label: t("salesCash"), cents: report.inStore.cash.cents, count: report.inStore.cash.count },
     { label: t("salesCard"), cents: report.inStore.card.cents, count: report.inStore.card.count },
+    ...(report.inStore.credit.count > 0
+      ? [{ label: t("salesCredit"), cents: report.inStore.credit.cents, count: report.inStore.credit.count }]
+      : []),
     { label: t("refundsCash"), cents: report.returns.cash.cents, count: report.returns.cash.count, negative: true },
     { label: t("refundsCard"), cents: report.returns.card.cents, count: report.returns.card.count, negative: true },
+    ...(report.returns.debtReducedCents > 0
+      ? [{ label: t("returnsOffDebts"), cents: report.returns.debtReducedCents, negative: true }]
+      : []),
     { label: t("net"), cents: report.netCents, strong: true },
+    ...(report.creditPayments.cash.count > 0
+      ? [
+          {
+            label: t("creditPaidCash"),
+            cents: report.creditPayments.cash.cents,
+            count: report.creditPayments.cash.count,
+          },
+        ]
+      : []),
+    ...(report.creditPayments.card.count > 0
+      ? [
+          {
+            label: t("creditPaidCard"),
+            cents: report.creditPayments.card.cents,
+            count: report.creditPayments.card.count,
+          },
+        ]
+      : []),
     ...(report.cashOut.expensesCents > 0
       ? [{ label: t("cashOutExpenses"), cents: report.cashOut.expensesCents, negative: true }]
       : []),
@@ -199,7 +223,14 @@ export default async function DayReportPage({
                       </p>
                       <p className="text-muted-foreground text-xs">
                         {t("shiftSales", { count: shift.figures.sales.count })} ·{" "}
-                        {t("shiftCard")} <Money cents={shift.figures.sales.card.cents} />
+                        {t("shiftCard")}{" "}
+                        <Money cents={shift.figures.sales.card.cents + shift.figures.creditPayments.card.cents} />
+                        {shift.figures.sales.credit.count > 0 && (
+                          <>
+                            {" "}
+                            · {t("shiftCredit")} <Money cents={shift.figures.sales.credit.cents} />
+                          </>
+                        )}
                       </p>
                       {shift.note && <p className="text-muted-foreground text-xs">“{shift.note}”</p>}
                     </TableCell>
@@ -212,7 +243,7 @@ export default async function DayReportPage({
                       <Money cents={shift.openingCashCents} />
                     </TableCell>
                     <TableCell className="text-end">
-                      <Money cents={shift.figures.sales.cash.cents} />
+                      <Money cents={shift.figures.sales.cash.cents + shift.figures.creditPayments.cash.cents} />
                     </TableCell>
                     <TableCell className="text-end">
                       <Money cents={cashOut} negative />

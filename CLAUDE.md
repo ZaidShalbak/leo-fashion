@@ -1297,3 +1297,27 @@ Current phase: **Always open in Arabic — complete.** `localeDetection: false` 
 an unprefixed address (`/`, `/cart`, …) always redirects to `/ar/…`, ignoring the browser's
 `Accept-Language` and the `NEXT_LOCALE` cookie, because many local customers have phones set to
 English but shop in Arabic. `/en/…` links and the language switcher work as before. No migration.
+
+Current phase: **Sales on credit (دين) — complete.** The owner asked for counter sales paid later, in
+parts. Decisions:
+
+- **A credit sale is `Order.paymentMethod = credit`** (new enum value; migration
+  `20261230195925_add_credit_sales`, additive, with `CreditPayment` and `Return.debtReducedCents`). It
+  needs the customer's name and phone (`creditNeedsCustomer`); anything paid at the counter is the
+  first `CreditPayment` (cash or card), and paying it all is refused (`creditPaidTooMuch`: use
+  cash/card). Owed = total − payments − returns' `debtReducedCents` (`creditBalanceCents`,
+  `src/lib/credit.ts`).
+- **`/admin/debts`** (staff-visible, "الديون"): who owes what, search by name/phone/receipt, and
+  `recordCreditPayment` (`src/server/actions/admin/credit.ts`), which locks the order row
+  (`FOR UPDATE`) so two payments can't pass the balance. No write-off yet: cancelling a debt is a
+  bad-debt question for later.
+- **Revenue vs. cash**: the sale counts as revenue on its day (reports, analytics unchanged). The
+  drawer only counts money received: shift figures and the day report put credit sales in their own
+  `credit` bucket and add `CreditPayment`s by `createdAt` to cash/card in.
+- **Returns on a credit sale** come off what's owed first (`splitReturnValue`); `Return.refundCents`
+  stays the value returned (what revenue subtracts), and only `refundCents − debtReducedCents` is
+  handed back and counted as cash/card out. `createReturn` locks the order row too.
+- Receipt shows paid/owed; the admin order page has a credit box linking to the debts page.
+- Verified in a local browser (Arabic, sign-in stubbed then reverted): credit sale with part paid →
+  receipt → payment on the debts page → day report → return taken off the debt.
+- **`prisma migrate deploy` must run against staging and production before this branch merges.**

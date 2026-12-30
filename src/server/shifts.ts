@@ -6,7 +6,11 @@ import { businessDayRange } from "@/lib/businessDay";
 type Totals = { count: number; cents: number };
 
 export type ShiftFigures = {
-  sales: { count: number; totalCents: number; cash: Totals; card: Totals };
+  /** cash/card: sales paid in full; credit: sold on credit (دين), whatever was paid on them. */
+  sales: { count: number; totalCents: number; cash: Totals; card: Totals; credit: Totals };
+  /** Money received towards credit sales (at the counter or later). */
+  creditPayments: { cash: Totals; card: Totals };
+  /** Money handed back; a return that only came off a debt isn't here. */
   refunds: { count: number; cash: Totals; card: Totals };
   /** Cash paid out of the drawer: expenses, and suppliers paid in cash. */
   cashOutCents: number;
@@ -22,19 +26,30 @@ export type ShiftFigures = {
  */
 export async function getShiftFigures(start: Date, end: Date): Promise<ShiftFigures> {
   const createdAt = { gte: start, lt: end };
-  const [sales, returns, expenses, purchases, payments] = await Promise.all([
+  const [sales, returns, expenses, purchases, payments, creditPayments] = await Promise.all([
     db.order.findMany({
       where: { channel: "in_store", createdAt },
       select: { subtotalCents: true, discountCents: true, paymentMethod: true },
     }),
-    db.return.findMany({ where: { createdAt }, select: { refundCents: true, refundMethod: true } }),
+    db.return.findMany({
+      where: { createdAt },
+      select: { refundCents: true, debtReducedCents: true, refundMethod: true },
+    }),
     db.expense.aggregate({ where: { createdAt, method: "cash" }, _sum: { amountCents: true } }),
     db.purchase.aggregate({ where: { createdAt, paidMethod: "cash" }, _sum: { paidCents: true } }),
     db.supplierPayment.aggregate({ where: { createdAt, method: "cash" }, _sum: { amountCents: true } }),
+    db.creditPayment.findMany({ where: { createdAt }, select: { amountCents: true, method: true } }),
   ]);
 
   const figures: ShiftFigures = {
-    sales: { count: 0, totalCents: 0, cash: { count: 0, cents: 0 }, card: { count: 0, cents: 0 } },
+    sales: {
+      count: 0,
+      totalCents: 0,
+      cash: { count: 0, cents: 0 },
+      card: { count: 0, cents: 0 },
+      credit: { count: 0, cents: 0 },
+    },
+    creditPayments: { cash: { count: 0, cents: 0 }, card: { count: 0, cents: 0 } },
     refunds: { count: 0, cash: { count: 0, cents: 0 }, card: { count: 0, cents: 0 } },
     cashOutCents:
       (expenses._sum.amountCents ?? 0) + (purchases._sum.paidCents ?? 0) + (payments._sum.amountCents ?? 0),
@@ -44,17 +59,33 @@ export async function getShiftFigures(start: Date, end: Date): Promise<ShiftFigu
     const total = sale.subtotalCents - sale.discountCents;
     figures.sales.count += 1;
     figures.sales.totalCents += total;
-    const method = sale.paymentMethod === "card" ? figures.sales.card : figures.sales.cash;
+    const method =
+      sale.paymentMethod === "credit"
+        ? figures.sales.credit
+        : sale.paymentMethod === "card"
+          ? figures.sales.card
+          : figures.sales.cash;
     method.count += 1;
     method.cents += total;
   }
+  for (const payment of creditPayments) {
+    const method = payment.method === "card" ? figures.creditPayments.card : figures.creditPayments.cash;
+    method.count += 1;
+    method.cents += payment.amountCents;
+  }
   for (const ret of returns) {
+    const paidOut = ret.refundCents - ret.debtReducedCents;
+    if (paidOut <= 0) continue;
     figures.refunds.count += 1;
     const method = ret.refundMethod === "card" ? figures.refunds.card : figures.refunds.cash;
     method.count += 1;
-    method.cents += ret.refundCents;
+    method.cents += paidOut;
   }
-  figures.cashNetCents = figures.sales.cash.cents - figures.refunds.cash.cents - figures.cashOutCents;
+  figures.cashNetCents =
+    figures.sales.cash.cents +
+    figures.creditPayments.cash.cents -
+    figures.refunds.cash.cents -
+    figures.cashOutCents;
   return figures;
 }
 

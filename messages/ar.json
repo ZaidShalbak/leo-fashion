@@ -377,7 +377,8 @@
     "pickup": "الاستلام من المحل",
     "free": "مجاناً",
     "pickupFromShop": "الاستلام من المحل",
-    "payInShop": "الدفع في المحل عند الاستلام"
+    "payInShop": "الدفع في المحل عند الاستلام",
+    "paidOnCredit": "بالدين (يُدفع لاحقًا)"
   },
   "VariantSelector": {
     "size": "المقاس",
@@ -535,7 +536,8 @@
     "navExpenses": "المصاريف",
     "navPurchases": "المشتريات",
     "navSuppliers": "الموردون",
-    "navHelp": "دليل الاستخدام"
+    "navHelp": "دليل الاستخدام",
+    "navDebts": "الديون"
   },
   "AdminBrands": {
     "metaTitle": "الماركات — الإدارة",
@@ -688,7 +690,15 @@
     "discountAmount": "خصم بالمبلغ (₪)",
     "discountAmountCapped": "الحد الأعلى للخصم على هذا البيع {amount}، فطُبّق هذا المبلغ.",
     "otherPercent": "نسبة أخرى",
-    "orAmount": "أو مبلغ"
+    "orAmount": "أو مبلغ",
+    "credit": "دين",
+    "creditHint": "بيع بالدين: اكتب اسم الزبون ورقم هاتفه. إذا دفع جزءًا الآن اكتبه، والباقي يسجَّل عليه دينًا.",
+    "customerNameRequired": "اسم الزبون (مطلوب)",
+    "customerPhoneRequired": "رقم الهاتف (مطلوب)",
+    "creditPaidNow": "دفع الآن",
+    "creditOwed": "الباقي عليه",
+    "errorCreditNeedsCustomer": "البيع بالدين يحتاج اسم الزبون ورقم هاتف صحيح.",
+    "errorCreditPaidTooMuch": "المبلغ المدفوع يغطي كل المجموع، اختر «نقداً» أو «بطاقة» بدل الدين."
   },
   "PosReceipt": {
     "print": "طباعة",
@@ -708,7 +718,11 @@
     "returnHeading": "إرجاع بتاريخ {date}",
     "refundCash": "تم الاسترداد نقداً",
     "refundCard": "تم الاسترداد إلى البطاقة",
-    "discountPlain": "الخصم"
+    "discountPlain": "الخصم",
+    "credit": "دين",
+    "creditPaid": "المدفوع",
+    "creditOwed": "الباقي",
+    "returnOffDebt": "خُصم من الدين"
   },
   "AdminStaff": {
     "metaTitle": "الموظفون",
@@ -823,7 +837,12 @@
     "pickupOrderTitle": "استلام من المحل",
     "pickupOrderText": "جهّز القطع جانباً، وراسل الزبون أن طلبه جاهز، ثم غيّر الحالة إلى \"جاهز للاستلام\". عندما يستلم ويدفع، غيّرها إلى \"تم الاستلام\".",
     "pickupReadyButton": "واتساب: الطلب جاهز",
-    "pickupReadyMessage": "مرحباً {name}، طلبك من ليو فاشن رقم #{number} جاهز للاستلام من محلنا في جنين. نحتفظ به لك {hold} ساعة."
+    "pickupReadyMessage": "مرحباً {name}، طلبك من ليو فاشن رقم #{number} جاهز للاستلام من محلنا في جنين. نحتفظ به لك {hold} ساعة.",
+    "paymentCredit": "دين",
+    "returnDebtReduced": "خُصم من الدين",
+    "creditSaleTitle": "بيع بالدين",
+    "creditSaleText": "المدفوع {paid}، والباقي على الزبون {owed}.",
+    "creditRecordPayment": "تسجيل دفعة"
   },
   "AdminDiscountCodes": {
     "metaTitle": "أكواد الخصم — الإدارة",
@@ -1214,7 +1233,10 @@
     "doneTitle": "تم حفظ الإرجاع",
     "doneRefund": "أعد للزبون:",
     "doneStock": "تم تحديث المخزون على الموقع.",
-    "printReceipt": "طباعة الإيصال المحدّث"
+    "printReceipt": "طباعة الإيصال المحدّث",
+    "creditSaleNote": "هذا بيع بالدين، والباقي على الزبون {owed}. قيمة المرتجع تُخصم من الدين أولًا، ويُرجَع الباقي فقط.",
+    "offDebt": "يُخصم من الدين",
+    "doneDebtReduced": "خُصم من الدين:"
   },
   "AdminDayReport": {
     "metaTitle": "تقرير اليوم",
@@ -1275,7 +1297,7 @@
     "shiftColumn": "الشيفت",
     "shiftTime": "الوقت",
     "shiftOpening": "البداية",
-    "shiftCashIn": "مبيعات نقدية",
+    "shiftCashIn": "نقود داخلة",
     "shiftCashOut": "نقود خارجة",
     "shiftExpected": "المفروض",
     "shiftCounted": "المعدود",
@@ -1285,7 +1307,12 @@
     "shiftCard": "بطاقة",
     "shiftNow": "الآن",
     "shiftStillOpen": "مفتوحة",
-    "salesOutsideShifts": "{count, plural, one {تمت عملية بيع واحدة بدون شيفت مفتوح:} two {تمت عمليتا بيع بدون شيفت مفتوح:} few {تمت # عمليات بيع بدون شيفت مفتوح:} other {تمت # عملية بيع بدون شيفت مفتوح:}}"
+    "salesOutsideShifts": "{count, plural, one {تمت عملية بيع واحدة بدون شيفت مفتوح:} two {تمت عمليتا بيع بدون شيفت مفتوح:} few {تمت # عمليات بيع بدون شيفت مفتوح:} other {تمت # عملية بيع بدون شيفت مفتوح:}}",
+    "salesCredit": "مبيعات بالدين",
+    "returnsOffDebts": "مرتجعات خُصمت من الديون",
+    "creditPaidCash": "دفعات ديون نقداً",
+    "creditPaidCard": "دفعات ديون بالبطاقة",
+    "shiftCredit": "دين"
   },
   "AdminScan": {
     "heading": "مسح بالكاميرا",
@@ -1648,5 +1675,35 @@
     "dialogDescription": "خطوات هذه الصفحة.",
     "noGuideHere": "لا يوجد دليل لهذه الصفحة بعد.",
     "allGuides": "كل الأدلة"
+  },
+  "AdminDebts": {
+    "heading": "الديون",
+    "intro": "المبيعات بالدين: مين عليه كم، وتسجيل ما يدفعه الزبون. البيع بالدين يتم من شاشة البيع بزر «دين».",
+    "totalOwed": "مجموع الديون",
+    "salesOwed": "{count, plural, =0 {لا توجد ديون مفتوحة} one {بيع واحد عليه دين} two {بيعان عليهما دين} few {# بيعات عليها دين} many {# بيعًا عليها دين} other {# بيع عليها دين}}",
+    "show_owed": "عليها دين",
+    "show_paid": "مدفوعة",
+    "show_all": "الكل",
+    "searchPlaceholder": "اسم، هاتف أو رقم فاتورة",
+    "search": "بحث",
+    "empty": "لا توجد مبيعات بالدين هنا.",
+    "emptyOwed": "لا أحد عليه دين حاليًا.",
+    "noName": "بدون اسم",
+    "receipt": "فاتورة {number}",
+    "soldBy": "باعه {name}",
+    "total": "المجموع",
+    "paid": "المدفوع",
+    "owed": "الباقي",
+    "cash": "نقداً",
+    "card": "بطاقة",
+    "returnedOff": "مرتجعات خُصمت من الدين:",
+    "paymentAmount": "المبلغ المدفوع",
+    "payAll": "كل الباقي",
+    "recordPayment": "تسجيل الدفعة",
+    "saving": "جارٍ الحفظ…",
+    "paidInFull": "تم، الدين مدفوع بالكامل.",
+    "paymentSaved": "تم تسجيل الدفعة. الباقي {amount}.",
+    "errorTooMuch": "المبلغ أكبر من الباقي ({amount}).",
+    "errorGeneric": "لم يتم الحفظ، حاول مرة أخرى."
   }
 }

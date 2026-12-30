@@ -65,6 +65,9 @@ enum FulfillmentMethod {
 enum PaymentMethod {
   cash
   card
+  // A counter sale paid later (دين). Only ever on Order.paymentMethod: what
+  // the customer pays now or later is a CreditPayment in cash or card.
+  credit
 }
 
 // Only forward transitions (or -> cancelled from pending/processing) are
@@ -109,6 +112,7 @@ model User {
   tillShiftsClosed TillShift[]       @relation("TillShiftClosedBy")
   purchases        Purchase[]
   supplierPayments SupplierPayment[]
+  creditPayments   CreditPayment[]
   expenses         Expense[]
   wishlistItems    WishlistItem[]
 
@@ -546,6 +550,7 @@ model Order {
 
   items   OrderItem[]
   returns Return[]
+  creditPayments CreditPayment[]
 
   // Enforces "one redemption per customer per code" atomically at the DB
   // level — Postgres treats every NULL as distinct in a unique index, so
@@ -788,6 +793,10 @@ model Return {
   // Sum of the items' refundCents: what was paid for them, the order's
   // discount included, never the delivery fee.
   refundCents       Int
+  // On a credit sale, the part of refundCents that came off what the
+  // customer still owed instead of being handed back. Money actually paid
+  // out is refundCents − debtReducedCents.
+  debtReducedCents  Int           @default(0)
   note              String?
   createdAt         DateTime      @default(now())
 
@@ -978,4 +987,23 @@ model Expense {
   createdAt       DateTime        @default(now())
 
   @@index([expenseDate])
+}
+
+// Money received towards a credit sale (Order.paymentMethod = credit): the
+// part paid at the counter and every later payment. What's still owed is
+// the order's total − these − returns' debtReducedCents.
+model CreditPayment {
+  id               String        @id @default(cuid())
+  orderId          String
+  order            Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amountCents      Int
+  // cash or card only (checked in the validator, never credit).
+  method           PaymentMethod
+  note             String?
+  receivedByUserId String?
+  receivedBy       User?         @relation(fields: [receivedByUserId], references: [id], onDelete: SetNull)
+  createdAt        DateTime      @default(now())
+
+  @@index([orderId])
+  @@index([createdAt])
 }

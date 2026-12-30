@@ -174,6 +174,7 @@ describe("createInStoreSale", () => {
       receiptNumber: expect.any(Number),
       totalCents: 30888,
       changeCents: 9112,
+      creditOwedCents: null,
     });
     if (!result.success) return;
 

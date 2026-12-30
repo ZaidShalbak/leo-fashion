@@ -9,8 +9,9 @@ type OrderReturnsProps = {
   returns: {
     id: string;
     createdAt: Date;
-    refundMethod: "cash" | "card";
+    refundMethod: string;
     refundCents: number;
+    debtReducedCents: number;
     note: string | null;
     processedBy: { name: string | null; email: string } | null;
     items: { id: string; orderItemId: string; quantity: number; refundCents: number; restocked: boolean }[];
@@ -53,12 +54,22 @@ export async function OrderReturns({ locale, items, returns }: OrderReturnsProps
               );
             })}
           </ul>
-          <p className="flex justify-between border-t pt-2 font-semibold">
-            <span>{ret.refundMethod === "card" ? t("refundCard") : t("refundCash")}</span>
-            <span dir="ltr" className="tabular-nums">
-              −{formatPriceCents(ret.refundCents)}
-            </span>
-          </p>
+          {ret.debtReducedCents > 0 && (
+            <p className="flex justify-between border-t pt-2 font-semibold">
+              <span>{t("returnDebtReduced")}</span>
+              <span dir="ltr" className="tabular-nums">
+                −{formatPriceCents(ret.debtReducedCents)}
+              </span>
+            </p>
+          )}
+          {ret.refundCents - ret.debtReducedCents > 0 && (
+            <p className="flex justify-between border-t pt-2 font-semibold">
+              <span>{ret.refundMethod === "card" ? t("refundCard") : t("refundCash")}</span>
+              <span dir="ltr" className="tabular-nums">
+                −{formatPriceCents(ret.refundCents - ret.debtReducedCents)}
+              </span>
+            </p>
+          )}
           {ret.note && <p className="text-muted-foreground">{ret.note}</p>}
         </div>
       ))}

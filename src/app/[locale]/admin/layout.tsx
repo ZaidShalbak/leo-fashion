@@ -53,6 +53,7 @@ const NAV_GROUPS: readonly {
       { href: "/pos", labelKey: "navPos", icon: "pos", staff: true },
       { href: "/admin/orders", labelKey: "navOrders", icon: "orders", staff: true },
       { href: "/admin/day-report", labelKey: "navDayReport", icon: "dayReport", staff: true },
+      { href: "/admin/debts", labelKey: "navDebts", icon: "debts", staff: true },
     ],
   },
   {
