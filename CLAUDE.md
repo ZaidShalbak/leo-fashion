@@ -1321,3 +1321,22 @@ parts. Decisions:
 - Verified in a local browser (Arabic, sign-in stubbed then reverted): credit sale with part paid →
   receipt → payment on the debts page → day report → return taken off the debt.
 - **`prisma migrate deploy` must run against staging and production before this branch merges.**
+
+Current phase: **Cash withdrawals (سحب) and shift re-count — complete.** The owner takes most of the
+drawer's cash home most days; recorded as nothing, every evening shift looked short. Decisions:
+
+- **`CashWithdrawal`** (migration `20261230210605_add_cash_withdrawals`, additive): amount, shop day,
+  note, who recorded it. **Not an expense**: profit reports don't subtract it (`/admin/reports` shows
+  the period's total below net profit, for reference); it comes off the drawer of the shift it was
+  recorded in, by `createdAt` (`ShiftFigures.withdrawals`, `DayReport.withdrawalsCents`).
+- **`recordWithdrawal`** (`src/server/actions/admin/shifts.ts`, staff): into the open shift only;
+  with no shift open it's refused (`noShift`) so cash can't fall between shifts, as the 30/12
+  expenses did. An admin can pass an ended `shiftId`: it's dated just inside that shift's window
+  and the shift's expected cash is recomputed (count kept). `deleteWithdrawal` is admin-only and
+  recomputes the shift it was in.
+- **"سحب" button** on the shift strip (`ShiftControls`) while a shift is open. **Day report**:
+  "سحب المالك" row, a list of the day's withdrawals (admin can delete), and per ended shift
+  (admin) "إعادة العد" (re-count via `endShift`) and "إضافة سحب" (`ShiftRowActions`).
+- Rule for staff (help guide `withdraw`): spent on the shop → المصاريف; taken by the owner → سحب;
+  both before ending the shift.
+- **`prisma migrate deploy` must run against staging and production before this branch merges.**

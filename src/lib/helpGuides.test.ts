@@ -29,7 +29,7 @@ describe("help guides", () => {
 
   it("picks the guides for the longest matching path", () => {
     expect(helpGuideIdsForPath("/pos/returns")).toEqual(["return"]);
-    expect(helpGuideIdsForPath("/pos")).toEqual(["sale", "credit", "shift", "reprint"]);
+    expect(helpGuideIdsForPath("/pos")).toEqual(["sale", "credit", "shift", "withdraw", "reprint"]);
     expect(helpGuideIdsForPath("/admin/products/new")).toEqual(["addProduct"]);
     expect(helpGuideIdsForPath("/admin/products/abc/edit")[0]).toBe("photos");
     expect(helpGuideIdsForPath("/admin/orders/xyz")[0]).toBe("onlineOrders");

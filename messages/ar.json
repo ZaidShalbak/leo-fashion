@@ -1312,7 +1312,12 @@
     "returnsOffDebts": "مرتجعات خُصمت من الديون",
     "creditPaidCash": "دفعات ديون نقداً",
     "creditPaidCard": "دفعات ديون بالبطاقة",
-    "shiftCredit": "دين"
+    "shiftCredit": "دين",
+    "withdrawals": "سحب المالك",
+    "shiftWithdrawn": "سحب",
+    "withdrawalsHeading": "سحب من الصندوق",
+    "withdrawalsHint": "نقود أخذها المالك من الصندوق. تُخصم من نقود الشيفت ولا تُحسب مصروفًا.",
+    "withdrawalBy": "سجّله {name}"
   },
   "AdminScan": {
     "heading": "مسح بالكاميرا",
@@ -1618,7 +1623,9 @@
     "byMonth": "حسب الشهر",
     "nothingInPeriod": "لا يوجد شيء مسجل في هذه الفترة.",
     "day": "اليوم",
-    "month": "الشهر"
+    "month": "الشهر",
+    "ownerWithdrawals": "سحب المالك من الصندوق",
+    "ownerWithdrawalsHint": "للاطلاع فقط: لا يُحسب من الربح"
   },
   "ConfirmDialog": {
     "cancel": "إلغاء"
@@ -1649,7 +1656,22 @@
     "errorAlreadyOpen": "هناك شيفت مفتوح. يجب إنهاؤه أولًا.",
     "errorNotYours": "فقط صاحب هذا الشيفت أو المالك يمكنه إنهاؤه.",
     "errorAlreadyClosed": "هذا الشيفت انتهى مسبقًا.",
-    "errorInvalid": "حدث خطأ. حاول مرة أخرى."
+    "errorInvalid": "حدث خطأ. حاول مرة أخرى.",
+    "withdraw": "سحب",
+    "withdrawTitle": "سحب من الصندوق",
+    "withdrawHint": "نقود يأخذها المالك من الصندوق. تُخصم من نقود الشيفت {number}، ولا تُحسب مصروفًا.",
+    "withdrawIntoShiftHint": "لنقود أُخذت أثناء الشيفت {number} ولم تُسجَّل وقتها. يُعاد حساب المفروض في الشيفت، ويبقى المعدود كما هو.",
+    "withdrawAmount": "المبلغ المسحوب (₪)",
+    "withdrawNote": "ملاحظة (اختياري)، مثلاً: أخذها مكرم",
+    "withdrawSave": "تسجيل السحب",
+    "errorNoShift": "لا يوجد شيفت مفتوح. ابدأ الشيفت أولًا، أو اطلب من المالك إضافته إلى الشيفت السابق من تقرير اليوم.",
+    "errorNotAllowed": "هذا للمالك فقط.",
+    "recount": "إعادة العد",
+    "recountTitle": "إعادة عدّ الشيفت {number}",
+    "recountHint": "يُحسب المفروض من جديد حسب ما سُجّل في الشيفت، ويُحفظ المعدود الجديد.",
+    "addWithdrawal": "إضافة سحب",
+    "deleteWithdrawalConfirm": "حذف هذا السحب؟",
+    "delete": "حذف"
   },
   "AdminHelp": {
     "heading": "دليل الاستخدام",

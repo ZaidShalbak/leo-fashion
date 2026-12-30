@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { ClockIcon } from "lucide-react";
+import { BanknoteArrowDownIcon, ClockIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { useRouter } from "@/i18n/navigation";
-import { endShift, startShift, type ShiftErrorCode } from "@/server/actions/admin/shifts";
+import { endShift, recordWithdrawal, startShift, type ShiftErrorCode } from "@/server/actions/admin/shifts";
 import { parseShekels } from "@/lib/finance";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +58,7 @@ export function ShiftControls({
 }) {
   const t = useTranslations("AdminShift");
   const router = useRouter();
-  const [dialog, setDialog] = useState<"start" | "end" | null>(null);
+  const [dialog, setDialog] = useState<"start" | "end" | "withdraw" | null>(null);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -73,11 +73,15 @@ export function ShiftControls({
           ? "errorNotYours"
           : code === "alreadyClosed"
             ? "errorAlreadyClosed"
-            : "errorInvalid"
+            : code === "noShift"
+              ? "errorNoShift"
+              : code === "notAllowed"
+                ? "errorNotAllowed"
+                : "errorInvalid"
     );
   }
 
-  function open(kind: "start" | "end") {
+  function open(kind: "start" | "end" | "withdraw") {
     setAmount(kind === "start" && suggestedOpeningCents !== null ? (suggestedOpeningCents / 100).toFixed(2) : "");
     setNote("");
     setError(null);
@@ -93,9 +97,16 @@ export function ShiftControls({
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const cents = parseShekels(amount);
-    if (cents === null) return setError(t("errorAmount"));
+    if (cents === null || (dialog === "withdraw" && cents <= 0)) return setError(t("errorAmount"));
     setError(null);
     startTransition(async () => {
+      if (dialog === "withdraw") {
+        const res = await recordWithdrawal({ amountCents: cents, note: note || undefined });
+        if (!res.success) return setError(errorText(res.code));
+        setDialog(null);
+        router.refresh();
+        return;
+      }
       if (dialog === "start") {
         const res = await startShift({ openingCashCents: cents });
         if (!res.success) return setError(errorText(res.code));
@@ -128,6 +139,12 @@ export function ShiftControls({
           <span>{t("noneOpen")}</span>
         )}
         <span className="ms-auto" />
+        {shift && (
+          <Button type="button" size="sm" variant="outline" className="bg-white" onClick={() => open("withdraw")}>
+            <BanknoteArrowDownIcon className="size-4" aria-hidden="true" />
+            {t("withdraw")}
+          </Button>
+        )}
         {shift ? (
           canEnd ? (
             <Button type="button" size="sm" variant="outline" className="bg-white" onClick={() => open("end")}>
@@ -194,11 +211,21 @@ export function ShiftControls({
           ) : (
             <form onSubmit={submit} className="space-y-4">
               <DialogHeader>
-                <DialogTitle>{dialog === "start" ? t("startTitle") : t("endTitle")}</DialogTitle>
-                <DialogDescription>{dialog === "start" ? t("startHint") : t("endHint")}</DialogDescription>
+                <DialogTitle>
+                  {dialog === "start" ? t("startTitle") : dialog === "withdraw" ? t("withdrawTitle") : t("endTitle")}
+                </DialogTitle>
+                <DialogDescription>
+                  {dialog === "start"
+                    ? t("startHint")
+                    : dialog === "withdraw"
+                      ? t("withdrawHint", { number: shift?.number ?? 0 })
+                      : t("endHint")}
+                </DialogDescription>
               </DialogHeader>
               <label className="block space-y-1">
-                <span className="text-sm font-medium">{dialog === "start" ? t("openingCash") : t("countedCash")}</span>
+                <span className="text-sm font-medium">
+                  {dialog === "start" ? t("openingCash") : dialog === "withdraw" ? t("withdrawAmount") : t("countedCash")}
+                </span>
                 <Input
                   dir="ltr"
                   inputMode="decimal"
@@ -210,10 +237,14 @@ export function ShiftControls({
                   className="h-12 text-lg"
                 />
               </label>
-              {dialog === "end" && (
+              {(dialog === "end" || dialog === "withdraw") && (
                 <label className="block space-y-1">
-                  <span className="text-sm font-medium">{t("note")}</span>
-                  <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+                  <span className="text-sm font-medium">{dialog === "withdraw" ? t("withdrawNote") : t("note")}</span>
+                  <Input
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    maxLength={dialog === "withdraw" ? 300 : 500}
+                  />
                 </label>
               )}
               {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}
@@ -222,7 +253,7 @@ export function ShiftControls({
                   {t("cancel")}
                 </Button>
                 <Button type="submit" disabled={isPending}>
-                  {dialog === "start" ? t("start") : t("saveCount")}
+                  {dialog === "start" ? t("start") : dialog === "withdraw" ? t("withdrawSave") : t("saveCount")}
                 </Button>
               </DialogFooter>
             </form>

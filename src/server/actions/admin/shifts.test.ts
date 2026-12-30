@@ -40,7 +40,7 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next-intl/server", () => ({ getLocale: async () => "en" }));
 
 const { db } = await import("@/server/db");
-const { endShift, startShift } = await import("./shifts");
+const { deleteWithdrawal, endShift, recordWithdrawal, startShift } = await import("./shifts");
 const { getShiftFigures } = await import("@/server/shifts");
 
 function actAs(user: { supabaseId: string } | null) {
@@ -69,6 +69,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.order.deleteMany({ where: { id: { in: orderIds } } });
   await db.tillShift.deleteMany({ where: { id: { in: shiftIds } } });
+  await db.cashWithdrawal.deleteMany({ where: { recordedByUserId: { in: [staffA.id, staffB.id, admin.id] } } });
   await db.auditLog.deleteMany({ where: { actorUserId: { in: [staffA.id, staffB.id, admin.id] } } });
   await db.user.deleteMany({ where: { id: { in: [staffA.id, staffB.id, admin.id] } } });
   await db.$disconnect();
@@ -157,5 +158,76 @@ describe("shifts", () => {
   it("is staff-only", async () => {
     actAs(null);
     await expect(startShift({ openingCashCents: 0 })).rejects.toBeInstanceOf(RedirectSignal);
+  });
+});
+
+describe("cash withdrawals", () => {
+  async function expectedMatchesFigures(shiftId: string) {
+    const row = await db.tillShift.findUniqueOrThrow({ where: { id: shiftId } });
+    const figures = await getShiftFigures(row.openedAt, row.closedAt ?? new Date());
+    expect(row.expectedCashCents).toBe(row.openingCashCents + figures.cashNetCents);
+    return { row, figures };
+  }
+
+  it("goes into the open shift, never between shifts, and isn't an expense", async () => {
+    actAs(staffA);
+    expect(await recordWithdrawal({ amountCents: 3000 })).toEqual({ success: false, code: "noShift" });
+    expect(await recordWithdrawal({ amountCents: 0 })).toEqual({ success: false, code: "invalid" });
+
+    const started = await startShift({ openingCashCents: 10000 });
+    expect(started.success).toBe(true);
+    if (!started.success) return;
+    shiftIds.push(started.shiftId);
+    const shift = await db.tillShift.findUniqueOrThrow({ where: { id: started.shiftId } });
+
+    const before = await getShiftFigures(shift.openedAt, new Date(Date.now() + 1000));
+    const res = await recordWithdrawal({ amountCents: 3000, note: "owner" });
+    expect(res.success).toBe(true);
+    const after = await getShiftFigures(shift.openedAt, new Date(Date.now() + 1000));
+    expect(after.withdrawals.cents - before.withdrawals.cents).toBe(3000);
+    expect(after.cashOutCents).toBe(before.cashOutCents); // not an expense
+
+    const ended = await endShift({ shiftId: started.shiftId, countedCashCents: 7000 });
+    expect(ended.success).toBe(true);
+    await expectedMatchesFigures(started.shiftId);
+  });
+
+  it("lets only the owner add one to an ended shift, or delete one, and refreshes its expected cash", async () => {
+    actAs(staffA);
+    const started = await startShift({ openingCashCents: 50000 });
+    expect(started.success).toBe(true);
+    if (!started.success) return;
+    shiftIds.push(started.shiftId);
+    await endShift({ shiftId: started.shiftId, countedCashCents: 41500 });
+    const { row: endedRow } = await expectedMatchesFigures(started.shiftId);
+
+    expect(await recordWithdrawal({ amountCents: 8500, shiftId: started.shiftId })).toEqual({
+      success: false,
+      code: "notAllowed",
+    });
+
+    actAs(admin);
+    const added = await recordWithdrawal({ amountCents: 8500, shiftId: started.shiftId, note: "taken home" });
+    expect(added.success).toBe(true);
+    if (!added.success) return;
+    const withdrawal = await db.cashWithdrawal.findUniqueOrThrow({ where: { id: added.withdrawalId } });
+    expect(withdrawal.createdAt < endedRow.closedAt!).toBe(true);
+    expect(withdrawal.createdAt >= endedRow.openedAt).toBe(true);
+    expect(withdrawal.businessDate).toBe(endedRow.businessDate);
+
+    const { row: refreshed } = await expectedMatchesFigures(started.shiftId);
+    expect(endedRow.expectedCashCents! - refreshed.expectedCashCents!).toBe(8500);
+    expect(refreshed.countedCashCents).toBe(41500);
+
+    actAs(staffA);
+    expect(await deleteWithdrawal({ withdrawalId: added.withdrawalId })).toEqual({
+      success: false,
+      code: "notAllowed",
+    });
+    actAs(admin);
+    expect((await deleteWithdrawal({ withdrawalId: added.withdrawalId })).success).toBe(true);
+    expect(await db.cashWithdrawal.findUnique({ where: { id: added.withdrawalId } })).toBeNull();
+    const { row: afterDelete } = await expectedMatchesFigures(started.shiftId);
+    expect(afterDelete.expectedCashCents).toBe(endedRow.expectedCashCents);
   });
 });
