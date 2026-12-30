@@ -25,13 +25,23 @@ export const inStoreSaleSchema = z
     // given, it replaces discountPercent; the staff limit still applies as a
     // percentage of the subtotal (see maxDiscountCents).
     discountAmountCents: z.number().int().min(1).max(100_000_00).optional(),
-    paymentMethod: z.enum(["cash", "card"]),
+    // credit (دين): paid later. Needs the customer's name and phone; what is
+    // paid at the counter, if anything, is creditPaidCents in creditPaidMethod.
+    paymentMethod: z.enum(["cash", "card", "credit"]),
+    creditPaidCents: z.number().int().min(0).max(100_000_00).optional(),
+    creditPaidMethod: z.enum(["cash", "card"]).optional(),
     // Cash handed over, in agorot. Optional even for cash (staff may skip
     // it); ignored for card.
     cashReceivedCents: z.number().int().min(0).max(100_000_00).optional(),
     customerName: optionalText(100),
     customerPhone: optionalText(30),
     locale: z.enum(["en", "ar"]).optional(),
-  });
+  })
+  .refine(
+    (sale) =>
+      sale.paymentMethod !== "credit" ||
+      (sale.customerName !== undefined && (sale.customerPhone ?? "").replace(/\D/g, "").length >= 7),
+    { message: "A credit sale needs the customer's name and phone.", path: ["customerPhone"] }
+  );
 
 export type InStoreSaleInput = z.input<typeof inStoreSaleSchema>;

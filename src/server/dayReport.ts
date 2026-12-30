@@ -14,8 +14,23 @@ export type DayReport = {
     totalCents: number;
     cash: MethodTotals;
     card: MethodTotals;
+    /** Sold on credit (دين): counted in totalCents, not in cash/card. */
+    credit: MethodTotals;
   };
-  returns: { count: number; units: number; refundCents: number; cash: MethodTotals; card: MethodTotals };
+  /** Money received that day towards credit sales, at the counter or later. */
+  creditPayments: { cash: MethodTotals; card: MethodTotals };
+  /**
+   * refundCents is the value of what came back (subtracted from net);
+   * cash/card is what was handed back; debtReducedCents came off debts.
+   */
+  returns: {
+    count: number;
+    units: number;
+    refundCents: number;
+    debtReducedCents: number;
+    cash: MethodTotals;
+    card: MethodTotals;
+  };
   /** In-store sales minus refunds paid out that day. */
   netCents: number;
   /** Cash paid out of the drawer that day: expenses and supplier payments. */
@@ -48,7 +63,7 @@ export async function getDayReport(date: string): Promise<DayReport> {
   const { start, end } = businessDayRange(date);
   const createdAt = { gte: start, lt: end };
 
-  const [sales, returns, online, cashExpenses, cashPurchases, cashPayments] = await Promise.all([
+  const [sales, returns, online, cashExpenses, cashPurchases, cashPayments, creditPayments] = await Promise.all([
     db.order.findMany({
       where: { channel: "in_store", createdAt },
       select: {
@@ -63,6 +78,7 @@ export async function getDayReport(date: string): Promise<DayReport> {
       where: { createdAt },
       select: {
         refundCents: true,
+        debtReducedCents: true,
         refundMethod: true,
         processedByUserId: true,
         processedBy: { select: { name: true, email: true } },
@@ -76,6 +92,7 @@ export async function getDayReport(date: string): Promise<DayReport> {
     db.expense.aggregate({ where: { expenseDate: date, method: "cash" }, _sum: { amountCents: true } }),
     db.purchase.aggregate({ where: { purchaseDate: date, paidMethod: "cash" }, _sum: { paidCents: true } }),
     db.supplierPayment.aggregate({ where: { paidDate: date, method: "cash" }, _sum: { amountCents: true } }),
+    db.creditPayment.findMany({ where: { createdAt }, select: { amountCents: true, method: true } }),
   ]);
   const cashOut = {
     expensesCents: cashExpenses._sum.amountCents ?? 0,
@@ -91,7 +108,14 @@ export async function getDayReport(date: string): Promise<DayReport> {
     totalCents: 0,
     cash: emptyTotals(),
     card: emptyTotals(),
+    credit: emptyTotals(),
   };
+  const received = { cash: emptyTotals(), card: emptyTotals() };
+  for (const payment of creditPayments) {
+    const method = payment.method === "card" ? received.card : received.cash;
+    method.count += 1;
+    method.cents += payment.amountCents;
+  }
   const staff = new Map<string, DayReport["byStaff"][number]>();
   const staffRow = (userId: string | null, person: { name: string | null; email: string } | null) => {
     const key = userId ?? "";
@@ -116,7 +140,12 @@ export async function getDayReport(date: string): Promise<DayReport> {
     inStore.subtotalCents += sale.subtotalCents;
     inStore.discountCents += sale.discountCents;
     inStore.totalCents += total;
-    const method = sale.paymentMethod === "card" ? inStore.card : inStore.cash;
+    const method =
+      sale.paymentMethod === "credit"
+        ? inStore.credit
+        : sale.paymentMethod === "card"
+          ? inStore.card
+          : inStore.cash;
     method.count += 1;
     method.cents += total;
     const row = staffRow(sale.soldByUserId, sale.soldBy);
@@ -124,14 +153,25 @@ export async function getDayReport(date: string): Promise<DayReport> {
     row.salesCents += total;
   }
 
-  const refunds = { count: 0, units: 0, refundCents: 0, cash: emptyTotals(), card: emptyTotals() };
+  const refunds = {
+    count: 0,
+    units: 0,
+    refundCents: 0,
+    debtReducedCents: 0,
+    cash: emptyTotals(),
+    card: emptyTotals(),
+  };
   for (const ret of returns) {
     refunds.count += 1;
     refunds.units += ret.items.reduce((sum, item) => sum + item.quantity, 0);
     refunds.refundCents += ret.refundCents;
-    const method = ret.refundMethod === "card" ? refunds.card : refunds.cash;
-    method.count += 1;
-    method.cents += ret.refundCents;
+    refunds.debtReducedCents += ret.debtReducedCents;
+    const paidOut = ret.refundCents - ret.debtReducedCents;
+    if (paidOut > 0) {
+      const method = ret.refundMethod === "card" ? refunds.card : refunds.cash;
+      method.count += 1;
+      method.cents += paidOut;
+    }
     const row = staffRow(ret.processedByUserId, ret.processedBy);
     row.returnsCount += 1;
     row.refundCents += ret.refundCents;
@@ -140,10 +180,11 @@ export async function getDayReport(date: string): Promise<DayReport> {
   return {
     date,
     inStore,
+    creditPayments: received,
     returns: refunds,
     netCents: inStore.totalCents - refunds.refundCents,
     cashOut,
-    cashNetCents: inStore.cash.cents - refunds.cash.cents - cashOut.totalCents,
+    cashNetCents: inStore.cash.cents + received.cash.cents - refunds.cash.cents - cashOut.totalCents,
     byStaff: [...staff.values()].sort((a, b) => b.salesCents - a.salesCents),
     online: {
       count: online.length,

@@ -147,7 +147,7 @@ export default async function AdminOrdersPage({
                   {order.channel === "in_store"
                     ? `${t("inStoreBadge")}${
                         order.paymentMethod
-                          ? ` · ${order.paymentMethod === "card" ? t("paymentCard") : t("paymentCash")}`
+                          ? ` · ${order.paymentMethod === "credit" ? t("paymentCredit") : order.paymentMethod === "card" ? t("paymentCard") : t("paymentCash")}`
                           : ""
                       }`
                     : order.fulfillment === "pickup"
@@ -192,7 +192,7 @@ export default async function AdminOrdersPage({
                   <Badge variant="secondary" className="ms-2">
                     {t("inStoreBadge")}
                     {order.paymentMethod &&
-                      ` · ${order.paymentMethod === "card" ? t("paymentCard") : t("paymentCash")}`}
+                      ` · ${order.paymentMethod === "credit" ? t("paymentCredit") : order.paymentMethod === "card" ? t("paymentCard") : t("paymentCash")}`}
                   </Badge>
                 )}
                 {order.fulfillment === "pickup" && (

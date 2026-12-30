@@ -12,6 +12,9 @@ import { OrderStatusTimeline } from "@/components/storefront/OrderStatusTimeline
 import { OrderStatusControl } from "@/components/admin/OrderStatusControl";
 import { MarkOrderViewed } from "@/components/admin/MarkOrderViewed";
 import { OrderReturns } from "@/components/admin/OrderReturns";
+import { getCreditStatus } from "@/server/credit";
+import { receiptLabel } from "@/server/receiptLabel";
+import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 
 export async function generateMetadata({
   params,
@@ -41,6 +44,7 @@ export default async function AdminOrderDetailPage({
   });
 
   if (!order) notFound();
+  const credit = await getCreditStatus(order.id);
 
   // Guest checkout means order.user can be null — fall back to the
   // shipping snapshot/guestEmail captured at checkout time, same source
@@ -71,6 +75,28 @@ export default async function AdminOrderDetailPage({
           </>
         )}
       </p>
+
+      {credit && (
+        <div className="mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+          <div>
+            <p className="font-bold text-amber-950">{t("creditSaleTitle")}</p>
+            <p className="text-sm text-amber-950/80">
+              {t("creditSaleText", {
+                paid: formatPriceCents(credit.paidCents),
+                owed: formatPriceCents(credit.balanceCents),
+              })}
+            </p>
+          </div>
+          {credit.balanceCents > 0 && (
+            <Link
+              href={{ pathname: "/admin/debts", query: { q: receiptLabel(order) } }}
+              className="inline-flex min-h-10 items-center rounded-lg bg-amber-800 px-4 font-bold text-white"
+            >
+              {t("creditRecordPayment")}
+            </Link>
+          )}
+        </div>
+      )}
 
       {order.fulfillment === "pickup" && (
         // Pickup: staff tell the customer on WhatsApp when it's on the

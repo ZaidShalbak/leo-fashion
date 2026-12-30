@@ -11,6 +11,7 @@ import {
   CreditCardIcon,
   ImageIcon,
   MinusIcon,
+  NotebookPenIcon,
   PlusIcon,
   PrinterIcon,
   ScanBarcodeIcon,
@@ -132,7 +133,10 @@ export function PosScreen({
   const [customDiscount, setCustomDiscount] = useState("");
   // A discount typed in shekels instead of a percentage ("" = not used).
   const [discountAmountInput, setDiscountAmountInput] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"cash" | "card">("cash");
+  const [paymentMethod, setPaymentMethod] = useState<"cash" | "card" | "credit">("cash");
+  // On a credit sale (دين): what the customer pays now, if anything.
+  const [creditPaidInput, setCreditPaidInput] = useState("");
+  const [creditPaidMethod, setCreditPaidMethod] = useState<"cash" | "card">("cash");
   const [cashInput, setCashInput] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -189,6 +193,12 @@ export function PosScreen({
       ? calculateChangeCents(totals.totalCents, cashCents)
       : null;
   const cashTooLow = paymentMethod === "cash" && cashCents !== null && changeCents === null;
+  const isCredit = paymentMethod === "credit";
+  const creditPaidCents = isCredit ? (parseShekels(creditPaidInput) ?? 0) : 0;
+  const creditOwedCents = Math.max(0, totals.totalCents - creditPaidCents);
+  const creditPaidTooMuch = isCredit && cart.length > 0 && creditPaidCents >= totals.totalCents;
+  const creditMissingCustomer =
+    isCredit && (customerName.trim() === "" || customerPhone.replace(/\D/g, "").length < 7);
   const itemCount = cart.reduce((sum, l) => sum + l.quantity, 0);
 
   // A scanner "types" wherever focus is. If staff tapped elsewhere, send
@@ -296,6 +306,8 @@ export function PosScreen({
     setCustomDiscount("");
     setDiscountAmountInput("");
     setPaymentMethod("cash");
+    setCreditPaidInput("");
+    setCreditPaidMethod("cash");
     setCashInput("");
     setCustomerName("");
     setCustomerPhone("");
@@ -314,6 +326,8 @@ export function PosScreen({
           discountAmountCents !== null && discountAmountCents > 0 ? discountAmountCents : undefined,
         paymentMethod,
         cashReceivedCents: paymentMethod === "cash" ? (cashCents ?? undefined) : undefined,
+        creditPaidCents: isCredit && creditPaidCents > 0 ? creditPaidCents : undefined,
+        creditPaidMethod: isCredit && creditPaidCents > 0 ? creditPaidMethod : undefined,
         customerName,
         customerPhone,
         locale,
@@ -336,6 +350,12 @@ export function PosScreen({
           break;
         case "cashTooLow":
           setNotice({ tone: "error", text: t("errorCashTooLow") });
+          break;
+        case "creditNeedsCustomer":
+          setNotice({ tone: "error", text: t("errorCreditNeedsCustomer") });
+          break;
+        case "creditPaidTooMuch":
+          setNotice({ tone: "error", text: t("errorCreditPaidTooMuch") });
           break;
         case "notFound":
           setNotice({ tone: "error", text: t("errorNotFound") });
@@ -645,7 +665,7 @@ export function PosScreen({
             </dl>
 
             {/* Payment */}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               <Button
                 type="button"
                 variant={paymentMethod === "cash" ? "default" : "outline"}
@@ -662,7 +682,79 @@ export function PosScreen({
               >
                 <CreditCardIcon /> {t("card")}
               </Button>
+              <Button
+                type="button"
+                variant={paymentMethod === "credit" ? "default" : "outline"}
+                className="h-12 text-base"
+                onClick={() => setPaymentMethod("credit")}
+              >
+                <NotebookPenIcon /> {t("credit")}
+              </Button>
             </div>
+
+            {isCredit && (
+              <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm">
+                <p className="font-medium text-amber-950">{t("creditHint")}</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    aria-label={t("customerName")}
+                    placeholder={t("customerNameRequired")}
+                    maxLength={100}
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    className="bg-white"
+                  />
+                  <Input
+                    dir="ltr"
+                    type="tel"
+                    aria-label={t("customerPhone")}
+                    placeholder={t("customerPhoneRequired")}
+                    maxLength={30}
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    className="bg-white"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="flex items-center gap-2">
+                    <span>{t("creditPaidNow")}</span>
+                    <Input
+                      dir="ltr"
+                      inputMode="decimal"
+                      placeholder="0"
+                      value={creditPaidInput}
+                      onChange={(e) =>
+                        setCreditPaidInput(
+                          normalizeBarcode(e.target.value).replace(",", ".").replace(/[^\d.]/g, "").slice(0, 9)
+                        )
+                      }
+                      className="h-9 w-24 bg-white"
+                    />
+                  </label>
+                  {creditPaidCents > 0 && (
+                    <div className="flex gap-1">
+                      {(["cash", "card"] as const).map((method) => (
+                        <Button
+                          key={method}
+                          type="button"
+                          size="sm"
+                          variant={creditPaidMethod === method ? "default" : "outline"}
+                          className="h-9"
+                          onClick={() => setCreditPaidMethod(method)}
+                        >
+                          {t(method)}
+                        </Button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <p className="flex items-center justify-between font-semibold text-amber-950">
+                  <span>{t("creditOwed")}</span>
+                  <Price cents={creditOwedCents} />
+                </p>
+                {creditPaidTooMuch && <p className="text-red-700">{t("errorCreditPaidTooMuch")}</p>}
+              </div>
+            )}
 
             {paymentMethod === "cash" && cart.length > 0 && (
               <div className="space-y-2">
@@ -700,8 +792,8 @@ export function PosScreen({
               </div>
             )}
 
-            {/* Optional customer */}
-            <details className="text-sm">
+            {/* Optional customer (asked for above on a credit sale) */}
+            <details className={cn("text-sm", isCredit && "hidden")}>
               <summary className="cursor-pointer font-medium">{t("customerOptional")}</summary>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <Input
@@ -726,7 +818,9 @@ export function PosScreen({
             <Button
               type="button"
               className="h-14 w-full bg-green-700 text-lg hover:bg-green-800"
-              disabled={cart.length === 0 || cashTooLow || isPending}
+              disabled={
+                cart.length === 0 || cashTooLow || creditPaidTooMuch || creditMissingCustomer || isPending
+              }
               onClick={completeSale}
             >
               {isPending ? t("completing") : t("completeSale")}
@@ -807,6 +901,11 @@ export function PosScreen({
             <p className="text-lg">
               {t("total")}: <Price cents={completed.totalCents} className="font-bold" />
             </p>
+            {completed.creditOwedCents !== null && (
+              <p className="rounded-md bg-amber-50 py-3 text-2xl font-bold text-amber-950">
+                {t("creditOwed")}: <Price cents={completed.creditOwedCents} />
+              </p>
+            )}
             {completed.changeCents !== null && (
               <p className="rounded-md bg-green-50 py-3 text-2xl font-bold text-green-900">
                 {t("change")}: <Price cents={completed.changeCents} />

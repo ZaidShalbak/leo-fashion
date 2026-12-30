@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatPriceCents } from "@/components/storefront/PriceDisplay";
 import { refundCentsFor } from "@/lib/returns";
+import { splitReturnValue } from "@/lib/credit";
 import {
   createReturn,
   findSaleForReturn,
@@ -51,7 +52,12 @@ export function ReturnsScreen({ locale, staffName }: { locale: string; staffName
   const [refundMethod, setRefundMethod] = useState<"cash" | "card">("cash");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ refundCents: number; orderId: string; inStore: boolean } | null>(null);
+  const [done, setDone] = useState<{
+    refundCents: number;
+    debtReducedCents: number;
+    orderId: string;
+    inStore: boolean;
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -133,6 +139,9 @@ export function ReturnsScreen({ locale, staffName }: { locale: string; staffName
     }, 0);
   }, [sale, selection]);
 
+  // On a credit sale, what comes back is taken off what's owed first.
+  const split = splitReturnValue(refundCents, sale?.creditBalanceCents ?? 0);
+
   const chosenLines = Object.entries(selection);
   const canSubmit = !!sale && sale.withinWindow && chosenLines.length > 0 && !isPending;
 
@@ -150,7 +159,12 @@ export function ReturnsScreen({ locale, staffName }: { locale: string; staffName
         setError(errorText(result.code));
         return;
       }
-      setDone({ refundCents: result.refundCents, orderId: sale.orderId, inStore: sale.channel === "in_store" });
+      setDone({
+        refundCents: result.paidOutCents,
+        debtReducedCents: result.debtReducedCents,
+        orderId: sale.orderId,
+        inStore: sale.channel === "in_store",
+      });
       setSale(null);
       setSelection({});
       scanRef.current?.focus();
@@ -206,6 +220,11 @@ export function ReturnsScreen({ locale, staffName }: { locale: string; staffName
             <p className="flex items-center gap-2 text-lg font-semibold">
               <CheckCircle2Icon className="size-6" /> {t("doneTitle")}
             </p>
+            {done.debtReducedCents > 0 && (
+              <p className="text-lg font-semibold">
+                {t("doneDebtReduced")} <Price cents={done.debtReducedCents} />
+              </p>
+            )}
             <p className="text-2xl font-bold">
               {t("doneRefund")} <Price cents={done.refundCents} />
             </p>
@@ -337,9 +356,20 @@ export function ReturnsScreen({ locale, staffName }: { locale: string; staffName
                 aria-label={t("notePlaceholder")}
                 maxLength={500}
               />
+              {sale.creditBalanceCents !== null && (
+                <p className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">
+                  {t("creditSaleNote", { owed: formatPriceCents(sale.creditBalanceCents) })}
+                </p>
+              )}
+              {split.debtReducedCents > 0 && (
+                <div className="flex items-center justify-between font-semibold">
+                  <span>{t("offDebt")}</span>
+                  <Price cents={split.debtReducedCents} />
+                </div>
+              )}
               <div className="flex items-center justify-between text-xl font-bold">
                 <span>{t("refundTotal")}</span>
-                <Price cents={refundCents} />
+                <Price cents={split.paidOutCents} />
               </div>
               <Button
                 type="button"

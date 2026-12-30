@@ -142,7 +142,11 @@ export function OrderDetail({
         <div className="space-y-1 text-sm">
           <p className="mb-2 font-medium">{t("payment")}</p>
           <p className="text-muted-foreground">
-            {order.paymentMethod === "card" ? t("paidByCard") : t("paidInCash")}
+            {order.paymentMethod === "credit"
+              ? t("paidOnCredit")
+              : order.paymentMethod === "card"
+                ? t("paidByCard")
+                : t("paidInCash")}
           </p>
           {order.cashReceivedCents != null && (
             <p className="text-muted-foreground">

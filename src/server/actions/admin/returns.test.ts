@@ -177,7 +177,14 @@ describe("createReturn", () => {
       note: "Wrong size",
     });
     // Half of M's 180.00 + all of L's 45.00.
-    expect(result).toEqual({ success: true, returnId: expect.any(String), refundCents: 13500 });
+    expect(result).toEqual({
+      success: true,
+      returnId: expect.any(String),
+      refundCents: 13500,
+      // Not a credit sale: everything is handed back.
+      debtReducedCents: 0,
+      paidOutCents: 13500,
+    });
     if (!result.success) return;
 
     expect(await stock(shirtM)).toBe(before.m + 1);

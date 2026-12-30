@@ -377,7 +377,8 @@
     "pickup": "Pickup from the shop",
     "free": "Free",
     "pickupFromShop": "Pickup from the shop",
-    "payInShop": "Paid in the shop when collected"
+    "payInShop": "Paid in the shop when collected",
+    "paidOnCredit": "On credit (paid later)"
   },
   "VariantSelector": {
     "size": "Size",
@@ -535,7 +536,8 @@
     "navExpenses": "Expenses",
     "navPurchases": "Purchases",
     "navSuppliers": "Suppliers",
-    "navHelp": "Help"
+    "navHelp": "Help",
+    "navDebts": "Debts"
   },
   "AdminBrands": {
     "metaTitle": "Brands — Admin",
@@ -688,7 +690,15 @@
     "discountAmount": "Discount amount (₪)",
     "discountAmountCapped": "The most you can take off this sale is {amount}, so that was applied.",
     "otherPercent": "Other %",
-    "orAmount": "or amount"
+    "orAmount": "or amount",
+    "credit": "On credit",
+    "creditHint": "Sale on credit: enter the customer's name and phone. If they pay part now, type it; the rest is recorded as owed.",
+    "customerNameRequired": "Customer name (required)",
+    "customerPhoneRequired": "Phone (required)",
+    "creditPaidNow": "Paid now",
+    "creditOwed": "Still owed",
+    "errorCreditNeedsCustomer": "A sale on credit needs the customer's name and a valid phone number.",
+    "errorCreditPaidTooMuch": "That covers the whole total: choose cash or card instead of credit."
   },
   "PosReceipt": {
     "print": "Print",
@@ -708,7 +718,11 @@
     "returnHeading": "Returned {date}",
     "refundCash": "Refunded in cash",
     "refundCard": "Refunded to card",
-    "discountPlain": "Discount"
+    "discountPlain": "Discount",
+    "credit": "On credit",
+    "creditPaid": "Paid",
+    "creditOwed": "Still owed",
+    "returnOffDebt": "Taken off what's owed"
   },
   "AdminStaff": {
     "metaTitle": "Staff",
@@ -823,7 +837,12 @@
     "pickupOrderTitle": "Pickup from the shop",
     "pickupOrderText": "Put the items aside, message the customer that it's ready, then set the status to \"Ready for pickup\". When they collect and pay, set it to \"Collected\".",
     "pickupReadyButton": "WhatsApp: order is ready",
-    "pickupReadyMessage": "Hi {name}, your Leo Fashion order #{number} is ready for pickup at our shop in Jenin. We'll keep it for {hold} hours."
+    "pickupReadyMessage": "Hi {name}, your Leo Fashion order #{number} is ready for pickup at our shop in Jenin. We'll keep it for {hold} hours.",
+    "paymentCredit": "On credit",
+    "returnDebtReduced": "Taken off what's owed",
+    "creditSaleTitle": "Sale on credit",
+    "creditSaleText": "Paid {paid}; the customer still owes {owed}.",
+    "creditRecordPayment": "Record a payment"
   },
   "AdminDiscountCodes": {
     "metaTitle": "Discount codes — Admin",
@@ -1214,7 +1233,10 @@
     "doneTitle": "Return saved",
     "doneRefund": "Give back to the customer:",
     "doneStock": "Stock updated on the website.",
-    "printReceipt": "Print updated receipt"
+    "printReceipt": "Print updated receipt",
+    "creditSaleNote": "This sale is on credit and {owed} is still owed. The return comes off that first; only the rest is handed back.",
+    "offDebt": "Taken off what's owed",
+    "doneDebtReduced": "Taken off what's owed:"
   },
   "AdminDayReport": {
     "metaTitle": "Day report",
@@ -1275,7 +1297,7 @@
     "shiftColumn": "Shift",
     "shiftTime": "Time",
     "shiftOpening": "Opening",
-    "shiftCashIn": "Cash sales",
+    "shiftCashIn": "Cash in",
     "shiftCashOut": "Cash out",
     "shiftExpected": "Should be",
     "shiftCounted": "Counted",
@@ -1285,7 +1307,12 @@
     "shiftCard": "card",
     "shiftNow": "now",
     "shiftStillOpen": "Open",
-    "salesOutsideShifts": "{count, plural, one {# sale was made while no shift was open:} other {# sales were made while no shift was open:}}"
+    "salesOutsideShifts": "{count, plural, one {# sale was made while no shift was open:} other {# sales were made while no shift was open:}}",
+    "salesCredit": "Sales on credit",
+    "returnsOffDebts": "Returns taken off debts",
+    "creditPaidCash": "Credit payments in cash",
+    "creditPaidCard": "Credit payments by card",
+    "shiftCredit": "credit"
   },
   "AdminScan": {
     "heading": "Camera scan",
@@ -1648,5 +1675,35 @@
     "dialogDescription": "Step-by-step guides for this page.",
     "noGuideHere": "There's no guide for this page yet.",
     "allGuides": "All guides"
+  },
+  "AdminDebts": {
+    "heading": "Debts",
+    "intro": "Sales on credit: who owes what, and recording what they pay. A sale goes on credit from the sale screen's “On credit” button.",
+    "totalOwed": "Total owed",
+    "salesOwed": "{count, plural, =0 {No open debts} one {# sale still owed} other {# sales still owed}}",
+    "show_owed": "Owed",
+    "show_paid": "Paid off",
+    "show_all": "All",
+    "searchPlaceholder": "Name, phone or receipt number",
+    "search": "Search",
+    "empty": "No sales on credit here.",
+    "emptyOwed": "Nobody owes anything right now.",
+    "noName": "No name",
+    "receipt": "Receipt {number}",
+    "soldBy": "sold by {name}",
+    "total": "Total",
+    "paid": "Paid",
+    "owed": "Owed",
+    "cash": "Cash",
+    "card": "Card",
+    "returnedOff": "Returns taken off:",
+    "paymentAmount": "Amount paid",
+    "payAll": "All of it",
+    "recordPayment": "Record payment",
+    "saving": "Saving…",
+    "paidInFull": "Done: paid in full.",
+    "paymentSaved": "Payment recorded. {amount} still owed.",
+    "errorTooMuch": "That's more than what's owed ({amount}).",
+    "errorGeneric": "Couldn't save it, please try again."
   }
 }
