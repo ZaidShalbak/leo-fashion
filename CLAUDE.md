@@ -1340,3 +1340,9 @@ drawer's cash home most days; recorded as nothing, every evening shift looked sh
 - Rule for staff (help guide `withdraw`): spent on the shop → المصاريف; taken by the owner → سحب;
   both before ending the shift.
 - **`prisma migrate deploy` must run against staging and production before this branch merges.**
+
+Current phase: **Extra barcodes on the barcodes page — complete.** Clearing an imported item's barcode
+on `/admin/barcodes` only cleared its main one; the item still answered to its other Hesabate tags
+(`VariantBarcode`), which no screen showed. Each row now lists them under "باركودات أخرى لهذه القطعة"
+with a × that calls `removeExtraBarcode` (`src/server/actions/admin/barcodes.ts`, staff, confirmed,
+audit `variant.barcode.extra.remove`), and the page's search also matches extra barcodes. No migration.

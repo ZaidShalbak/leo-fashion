@@ -22,6 +22,14 @@ export const clearBarcodeSchema = z.object({
 });
 export type ClearBarcodeInput = z.input<typeof clearBarcodeSchema>;
 
+// Removes one of the further barcodes an item answers to (VariantBarcode,
+// brought over from the old POS), without touching its main barcode.
+export const removeExtraBarcodeSchema = z.object({
+  variantId: z.string().cuid(),
+  barcode: barcodeField,
+});
+export type RemoveExtraBarcodeInput = z.input<typeof removeExtraBarcodeSchema>;
+
 export const lookupBarcodeSchema = z.object({
   barcode: barcodeField,
 });

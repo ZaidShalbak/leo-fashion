@@ -404,8 +404,8 @@ const GUIDES: HelpGuideSource[] = [
       en: "On the computer: on the “Barcodes” page, scan the tag into the item's field. Enter saves and moves to the next row.",
     },
     fix: {
-      ar: "يظهر «مربوط مسبقًا»؟ الباركود على قطعة أخرى. تأكّد من القطعة قبل أن تغيّره.",
-      en: "It says it's already linked? The barcode is on another item. Check which one before changing it.",
+      ar: "يظهر «مربوط مسبقًا»؟ الباركود على قطعة أخرى. ابحث عنه في صفحة «الباركود»: إن كان تحت «باركودات أخرى لهذه القطعة» اضغط × بجانبه، وإلا اضغط «إزالة». ثم اربطه بالقطعة الصحيحة.",
+      en: "It says it's already linked? The barcode is on another item. Search for it on the “Barcodes” page: if it's under “Other barcodes for this item”, press × next to it, otherwise press “Remove”. Then link it to the right item.",
     },
   },
   {

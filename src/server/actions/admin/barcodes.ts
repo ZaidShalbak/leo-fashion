@@ -11,7 +11,9 @@ import {
   assignBarcodeSchema,
   clearBarcodeSchema,
   lookupBarcodeSchema,
+  removeExtraBarcodeSchema,
   type AssignBarcodeInput,
+  type RemoveExtraBarcodeInput,
   type ClearBarcodeInput,
   type LookupBarcodeInput,
 } from "@/lib/validators/barcode";
@@ -113,6 +115,33 @@ export async function assignBarcode(input: AssignBarcodeInput): Promise<BarcodeA
 }
 
 /** Removes a variant's barcode (e.g. it was linked to the wrong size). */
+/**
+ * Removes one extra barcode (VariantBarcode) from a variant, so that tag no
+ * longer finds the item. Imported items carry these besides their main
+ * barcode; clearing the main one alone leaves them in place.
+ */
+export async function removeExtraBarcode(input: RemoveExtraBarcodeInput): Promise<BarcodeActionResult> {
+  const admin = await requireStaff();
+
+  const parsed = removeExtraBarcodeSchema.safeParse(input);
+  if (!parsed.success) return { success: false, code: "invalid" };
+  const { variantId, barcode } = parsed.data;
+
+  const removed = await db.variantBarcode.deleteMany({ where: { variantId, barcode } });
+  if (removed.count === 0) return { success: false, code: "notFound" };
+
+  await logAudit({
+    actorUserId: admin.id,
+    action: "variant.barcode.extra.remove",
+    targetType: "ProductVariant",
+    targetId: variantId,
+    metadata: { barcode },
+  });
+
+  revalidatePath("/admin/barcodes");
+  return { success: true, barcode: null };
+}
+
 export async function clearBarcode(input: ClearBarcodeInput): Promise<BarcodeActionResult> {
   const admin = await requireStaff();
 

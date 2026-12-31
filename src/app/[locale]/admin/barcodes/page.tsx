@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BarcodeCell } from "@/components/admin/BarcodeCell";
 import { BarcodeLookup } from "@/components/admin/BarcodeLookup";
+import { ExtraBarcodes } from "@/components/admin/ExtraBarcodes";
 
 export async function generateMetadata({
   params,
@@ -49,6 +50,7 @@ export default async function AdminBarcodesPage({
             { product: { title: { contains: query, mode: "insensitive" } } },
             { sku: { contains: query, mode: "insensitive" } },
             { barcode: { contains: query.toUpperCase() } },
+            { extraBarcodes: { some: { barcode: { contains: query.toUpperCase() } } } },
           ],
         }
       : {}),
@@ -60,6 +62,7 @@ export default async function AdminBarcodesPage({
       orderBy: [{ product: { title: "asc" } }, { size: "asc" }, { color: "asc" }],
       take: 500,
       include: {
+        extraBarcodes: { orderBy: { barcode: "asc" }, select: { barcode: true } },
         product: {
           select: {
             title: true,
@@ -153,6 +156,10 @@ export default async function AdminBarcodesPage({
                         size: variant.size,
                         color: variant.color,
                       })}
+                    />
+                    <ExtraBarcodes
+                      variantId={variant.id}
+                      barcodes={variant.extraBarcodes.map((b) => b.barcode)}
                     />
                   </TableCell>
                 </TableRow>
