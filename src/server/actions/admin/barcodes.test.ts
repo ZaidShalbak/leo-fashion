@@ -38,7 +38,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const { db } = await import("@/server/db");
-const { assignBarcode, clearBarcode, lookupBarcode } = await import("./barcodes");
+const { assignBarcode, clearBarcode, lookupBarcode, removeExtraBarcode } = await import("./barcodes");
 
 function actAs(user: { supabaseId: string } | null) {
   authState.supabaseId = user?.supabaseId ?? null;
@@ -268,5 +268,22 @@ describe("extra barcodes (VariantBarcode)", () => {
     expect(await db.variantBarcode.count({ where: { barcode: EXTRA } })).toBe(0);
     const row = await db.productVariant.findUnique({ where: { id: blackVariantId } });
     expect(row!.barcode).toBe(EXTRA);
+  });
+
+  it("removes an extra barcode so the tag no longer finds the item", async () => {
+    actAs(staffUser);
+    const OTHER = `97${String(stamp).slice(-11)}`;
+    await db.variantBarcode.create({ data: { variantId: navyVariantId, barcode: OTHER } });
+
+    expect(await removeExtraBarcode({ variantId: blackVariantId, barcode: OTHER })).toEqual({
+      success: false,
+      code: "notFound",
+    });
+    expect(await removeExtraBarcode({ variantId: navyVariantId, barcode: OTHER })).toEqual({
+      success: true,
+      barcode: null,
+    });
+    expect(await db.variantBarcode.count({ where: { barcode: OTHER } })).toBe(0);
+    expect(await lookupBarcode({ barcode: OTHER })).toMatchObject({ success: false, code: "notFound" });
   });
 });

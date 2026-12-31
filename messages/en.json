@@ -634,7 +634,11 @@
     "errorArabicKeyboard": "The keyboard is set to Arabic, so the scan came out as Arabic letters. Switch the keyboard to English and scan again.",
     "errorNotFound": "This item no longer exists. Refresh the page.",
     "errorTaken": "Already linked to {product} ({size} / {color}).",
-    "errorTakenUnknown": "That barcode is already linked to another item."
+    "errorTakenUnknown": "That barcode is already linked to another item.",
+    "extraBarcodes": "Other barcodes for this item",
+    "removeExtra": "Remove barcode {barcode}",
+    "removeExtraConfirm": "Remove barcode {barcode} from this item? Scanning that tag won't find it any more.",
+    "removeExtraConfirmButton": "Remove"
   },
   "Pos": {
     "metaTitle": "In-store sale",

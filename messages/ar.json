@@ -634,7 +634,11 @@
     "errorArabicKeyboard": "لغة لوحة المفاتيح عربية، لذلك ظهر المسح كحروف عربية. غيّر لغة لوحة المفاتيح إلى الإنجليزية وامسح مرة أخرى.",
     "errorNotFound": "هذه القطعة لم تعد موجودة. حدّث الصفحة.",
     "errorTaken": "مربوط مسبقاً بـ {product} ({size} / {color}).",
-    "errorTakenUnknown": "هذا الباركود مربوط مسبقاً بقطعة أخرى."
+    "errorTakenUnknown": "هذا الباركود مربوط مسبقاً بقطعة أخرى.",
+    "extraBarcodes": "باركودات أخرى لهذه القطعة",
+    "removeExtra": "إزالة الباركود {barcode}",
+    "removeExtraConfirm": "إزالة الباركود {barcode} من هذه القطعة؟ لن يجدها المسح بهذه البطاقة بعد ذلك.",
+    "removeExtraConfirmButton": "إزالة"
   },
   "Pos": {
     "metaTitle": "بيع في المتجر",
