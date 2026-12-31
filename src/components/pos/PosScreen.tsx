@@ -517,7 +517,8 @@ export function PosScreen({
             <span className="text-muted-foreground text-sm">{t("itemCount", { count: itemCount })}</span>
           </div>
 
-          <ul className="min-h-0 flex-1 divide-y overflow-y-auto">
+          {/* Always keeps room for a few lines: the payment controls below scroll instead. */}
+          <ul className="min-h-40 flex-1 divide-y overflow-y-auto">
             {cart.length === 0 && (
               <li className="text-muted-foreground px-4 py-10 text-center text-sm">{t("emptySale")}</li>
             )}
@@ -558,7 +559,7 @@ export function PosScreen({
             ))}
           </ul>
 
-          <div className="max-h-[75dvh] space-y-3 overflow-y-auto border-t p-4">
+          <div className="min-h-0 shrink space-y-3 overflow-y-auto border-t p-4">
             {/* Discount */}
             <div className="space-y-1">
               <p className="text-sm font-medium">{t("discount")}</p>
@@ -814,7 +815,9 @@ export function PosScreen({
                 />
               </div>
             </details>
+          </div>
 
+          <div className="shrink-0 border-t p-4">
             <Button
               type="button"
               className="h-14 w-full bg-green-700 text-lg hover:bg-green-800"
